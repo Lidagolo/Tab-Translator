@@ -1,7 +1,32 @@
 [project]
 name = "fretvision"
 version = "0.1.0"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"   # 3.13 abandoned: dependency conflicts
+
+dependencies = [
+    # Audio
+    # basic-pitch 0.4.0 itself is installed separately with:
+    #     pip install basic-pitch==0.4.0 --no-deps
+    # because its declared requirements demand tensorflow-macos<2.15.1,
+    # which has no Python 3.12 build. We use the ONNX backend, so TF isn't
+    # needed. These are the packages basic-pitch actually uses at runtime:
+    "pretty-midi",
+    "mir-eval",
+    "resampy<0.4.3",
+    "onnxruntime",            # basic-pitch's ONNX backend
+    "librosa<0.11",
+    "setuptools<81",          # resampy still imports pkg_resources, removed in 81
+
+    # Vision
+    "mediapipe",
+    "opencv-contrib-python<4.12",   # 4.12+ needs numpy 2
+
+    # Shared
+    "numpy<2.0",              # basic-pitch / librosa stack breaks on numpy 2
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
 
 [tool.setuptools.packages.find]
 include = ["fretvision*"]
