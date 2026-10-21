@@ -8,10 +8,11 @@ from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.note import Note
 from fretvision.theory.tuning import STANDARD_GUITAR
 from fretvision.fusion import hand_fret, choose_position
+from fretvision.tab import render_tab, describe_position
 
 MODEL_PATH = "assets/models/hand_landmarker.task"
-IMAGE_PATH = "assets/test_images/guitar_s2f4_Fs3.png"
-NOTE = "F#3"   # stands in for what audio heard
+IMAGE_PATH = "assets/test_images/guitar_s3f2_A3.jpg"
+NOTE = "A3"
 
 FINGERTIPS = {4: "thumb", 8: "index", 12: "middle", 16: "ring", 20: "pinky"}
 
@@ -92,11 +93,12 @@ def main():
     candidates = Fretboard(STANDARD_GUITAR).positions_for(Note.from_name(NOTE))
     choice = choose_position(candidates, hand)
 
-    print(f"\nAudio heard: {NOTE}")
-    print(f"Candidates:  {candidates}")
-    print(f"Hand at:     fret ~{hand:.2f}")
-    print(f"Chosen:      string {choice[0]}, fret {choice[1]}")
+    print(f"\nHand at fret ~{hand:.2f}  (candidates: {candidates})")
 
+    print(f"\nYou played:  {NOTE}")
+    print(f"Where:       {describe_position(choice)}")
+    print()
+    print("\n".join(render_tab([choice])))
 
 if __name__ == "__main__":
     main()
