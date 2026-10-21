@@ -6,14 +6,14 @@ LABELS = ["E", "A", "D", "G", "B", "e"]
 
 def render_tab(positions):
     """Return the tab as a list of lines, high e on top."""
-    string, fret = positions[0]          # just one note for now
-    width = len(str(fret))               # "9" -> 1, "14" -> 2
-
     lines = []
-    for s in range(5, -1, -1):           # 5, 4, 3, 2, 1, 0: high e first
-        if s == string:
-            cell = "-" + str(fret) + "-"
-        else:
-            cell = "-" * (width + 2)     # same length as the note's cell
-        lines.append(LABELS[s] + "|" + cell + "|")
+    for s in range(5, -1, -1):           # one line per string, high e first
+        line = LABELS[s] + "|"
+        for string, fret in positions:   # one column per note
+            width = len(str(fret))
+            if s == string:
+                line += "-" + str(fret) + "-"
+            else:
+                line += "-" * (width + 2)
+        lines.append(line + "|")
     return lines

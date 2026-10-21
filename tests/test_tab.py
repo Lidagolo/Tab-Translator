@@ -33,3 +33,27 @@ def test_open_string():
         "E|---|",
     ]
     
+def test_melody_one_column_per_note():
+    assert render_tab([(1, 9), (2, 4), (3, 2)]) == [
+        "e|---------|",
+        "B|---------|",
+        "G|-------2-|",
+        "D|----4----|",
+        "A|-9-------|",
+        "E|---------|",
+    ]
+
+
+def test_each_column_has_its_own_width():
+    assert render_tab([(0, 14), (1, 9)]) == [
+        "e|-------|",
+        "B|-------|",
+        "G|-------|",
+        "D|-------|",
+        "A|-----9-|",
+        "E|-14----|",
+    ]
+
+
+def test_no_notes_gives_empty_bars():
+    assert render_tab([]) == ["e||", "B||", "G||", "D||", "A||", "E||"]
