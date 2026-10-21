@@ -1,4 +1,14 @@
 from fretvision.tab import render_tab
+from fretvision.tab import render_tab, describe_position
+
+def test_describe_fretted_note():
+    assert describe_position((1, 9)) == "5th string (A), fret 9"
+
+def test_describe_open_string():
+    assert describe_position((5, 0)) == "1st string (e), open"
+
+def test_describe_lowest_string():
+    assert describe_position((0, 14)) == "6th string (E), fret 14"
 
 
 def test_single_note():
