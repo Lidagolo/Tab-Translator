@@ -22,3 +22,20 @@ def test_single_candidate_always_chosen():
 
 def test_no_candidates_returns_none():
     assert choose_position([], 5.0) is None
+
+A3 = [(0, 17), (1, 12), (2, 7), (3, 2)]
+
+def test_no_hand_uses_previous_note():
+    # previous note at fret 9 -> stay nearby: fret 7
+    assert choose_position(A3, hand_fret=None, previous=(1, 9)) == (2, 7)
+
+def test_no_hand_no_previous_picks_lowest_fret():
+    assert choose_position(A3, hand_fret=None, previous=None) == (3, 2)
+
+def test_hand_wins_over_previous():
+    # hand clearly at fret 2, even though the previous note was at fret 9
+    assert choose_position(A3, hand_fret=2.2, previous=(1, 9)) == (3, 2)
+
+def test_tie_prefers_lower_fret():
+    # previous at fret 7: frets 5 and 9 are both 2 away -> fret 5
+    assert choose_position([(1, 9), (3, 5)], hand_fret=None, previous=(2, 7)) == (3, 5)
