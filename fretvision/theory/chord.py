@@ -4,15 +4,15 @@ from fretvision.theory.interval import Interval
 
 # Semitones above the root -> chord type. This table IS the music theory.
 CHORD_TYPES = {
-    frozenset({0, 4, 7}): "major",
-    frozenset({0, 3, 7}): "minor",
-    frozenset({0, 3, 6}): "diminished",
-    frozenset({0, 4, 8}): "augmented",
+    frozenset({0, 4, 7}): "",        # major: just the letter
+    frozenset({0, 3, 7}): "m",
+    frozenset({0, 3, 6}): "dim",
+    frozenset({0, 4, 8}): "aug",
     frozenset({0, 2, 7}): "sus2",
     frozenset({0, 5, 7}): "sus4",
-    frozenset({0, 4, 7, 10}): "dominant 7th",
-    frozenset({0, 4, 7, 11}): "major 7th",
-    frozenset({0, 3, 7, 10}): "minor 7th",
+    frozenset({0, 4, 7, 10}): "7",
+    frozenset({0, 4, 7, 11}): "maj7",
+    frozenset({0, 3, 7, 10}): "m7",
 }
 
 
@@ -39,7 +39,7 @@ def name_chord(notes):
     if found is None:
         return None
     root, kind = found
-    return f"{pitch_name(root)} {kind}"
+    return f"{pitch_name(root)}{kind}"
 
 
 def explain_chord(notes):

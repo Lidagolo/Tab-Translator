@@ -8,6 +8,10 @@ from fretvision.theory.note import Note
 from fretvision.theory.interval import Interval
 from fretvision.theory.tuning import Tuning
 
+# String numbering (internal): 0 = low E (thickest) ... 5 = high e (thinnest).
+# This matches the tuning list order. Guitarist numbering is the reverse
+# (1 = high e, 6 = low E) and should only be used for display.
+
 class Fretboard:
     def __init__(self, tuning: Tuning, num_frets: int = 24):
         self._tuning = tuning

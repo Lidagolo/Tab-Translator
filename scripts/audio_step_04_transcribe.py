@@ -128,6 +128,8 @@ def transcribe(audio_path: str) -> list[dict]:
 
     print(f"Kept {len(kept)} of {len(raw_events)} raw events "
           f"({len(dropped)} filtered out)")
+    for midi, start, reason in dropped:
+        print(f"  dropped {Note(int(midi)).name()} at {start:.2f}s ({reason})")
 
     return kept
 
