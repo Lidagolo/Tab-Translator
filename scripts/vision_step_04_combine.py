@@ -7,8 +7,8 @@ from mediapipe.tasks.python import vision
 from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.note import Note
 from fretvision.theory.tuning import STANDARD_GUITAR
-from fretvision.fusion import hand_fret, choose_position
 from fretvision.tab import render_tab, describe_position
+from fretvision.fusion import hand_fret, choose_position, fret_position
 
 MODEL_PATH = "assets/models/hand_landmarker.task"
 IMAGE_PATH = "assets/test_images/guitar_s3f2_A3.jpg"
@@ -68,12 +68,12 @@ def click_two_points(bgr):
     return clicks[0], clicks[1]
 
 
-def fret_position(point, nut, fret_12):
-    """How many frets from the nut a point is, as a decimal."""
-    vx, vy = fret_12[0] - nut[0], fret_12[1] - nut[1]
-    px, py = point[0] - nut[0], point[1] - nut[1]
-    t = (px * vx + py * vy) / (vx * vx + vy * vy)
-    return -12 * math.log2(1 - t / 2)
+# def fret_position(point, nut, fret_12):
+#     """How many frets from the nut a point is, as a decimal."""
+#     vx, vy = fret_12[0] - nut[0], fret_12[1] - nut[1]
+#     px, py = point[0] - nut[0], point[1] - nut[1]
+#     t = (px * vx + py * vy) / (vx * vx + vy * vy)
+#     return -12 * math.log2(1 - t / 2)
 
 
 def main():

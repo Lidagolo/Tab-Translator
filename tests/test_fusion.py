@@ -1,3 +1,5 @@
+import pytest
+from fretvision.fusion import hand_fret, choose_position, fret_position
 from fretvision.fusion import hand_fret, choose_position
 
 # Audio's candidates for F#3: (string, fret)
@@ -39,3 +41,22 @@ def test_hand_wins_over_previous():
 def test_tie_prefers_lower_fret():
     # previous at fret 7: frets 5 and 9 are both 2 away -> fret 5
     assert choose_position([(1, 9), (3, 5)], hand_fret=None, previous=(2, 7)) == (3, 5)
+
+NUT, FRET_12 = (0, 0), (100, 0)
+
+
+def test_point_at_nut_is_fret_0():
+    assert fret_position((0, 0), NUT, FRET_12) == pytest.approx(0)
+
+def test_point_at_fret_12_is_fret_12():
+    assert fret_position((100, 0), NUT, FRET_12) == pytest.approx(12)
+
+def test_halfway_in_pixels_is_about_fret_5():
+    # frets get closer together, so half the distance to fret 12 is NOT fret 6
+    assert fret_position((50, 0), NUT, FRET_12) == pytest.approx(4.98, abs=0.01)
+
+def test_distance_off_the_neck_line_does_not_matter():
+    # a fingertip slightly above or below the line, at the same spot along the neck
+    on_line = fret_position((50, 0), NUT, FRET_12)
+    off_line = fret_position((50, 20), NUT, FRET_12)
+    assert off_line == pytest.approx(on_line)
