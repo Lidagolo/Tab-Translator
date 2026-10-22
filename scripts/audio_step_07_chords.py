@@ -1,19 +1,34 @@
 from basic_pitch.inference import predict
 from fretvision.theory.note import Note
+from fretvision.theory.chord import name_chord
 from scripts.audio_step_04_transcribe import ONNX_MODEL_PATH
 
-AUDIO_PATH = "assets/test_audio/chord_Em.wav"    # E major: E2 B2 E3 G#3 B3 E4
+# Chosen by experiment (see git history): found all notes of E and Em with the
+# correct 3rd. Defaults missed notes; melodia_trick=False made it worse.
+ONSET_THRESHOLD = 0.3
+FRAME_THRESHOLD = 0.2
 
-SETTINGS = [
-    {"onset_threshold": 0.5, "frame_threshold": 0.3},                         # defaults
-    {"onset_threshold": 0.3, "frame_threshold": 0.2},
-    {"onset_threshold": 0.5, "frame_threshold": 0.3, "melodia_trick": False},
-    {"onset_threshold": 0.3, "frame_threshold": 0.2, "melodia_trick": False},
-]
+AUDIO_PATH = "assets/test_audio/chord_E.wav"
 
-for settings in SETTINGS:
-    _, _, events = predict(AUDIO_PATH, model_or_model_path=str(ONNX_MODEL_PATH), **settings)
+
+def transcribe_chord(audio_path):
+    """Return the distinct notes heard in one strummed chord, low to high."""
+    _, _, events = predict(
+        audio_path,
+        model_or_model_path=str(ONNX_MODEL_PATH),
+        onset_threshold=ONSET_THRESHOLD,
+        frame_threshold=FRAME_THRESHOLD,
+    )
     midis = sorted({int(e[2]) for e in events})
-    names = [Note(m).name() for m in midis]
-    print(f"{settings}\n  {len(events)} events -> {names}\n")
+    return [Note(m) for m in midis]
+
+
+def main():
+    notes = transcribe_chord(AUDIO_PATH)
+    print(f"\n  {name_chord(notes) or '?'}\n")
+    print("Notes heard:", ", ".join(n.name() for n in notes))
+
+
+if __name__ == "__main__":
+    main()
     
