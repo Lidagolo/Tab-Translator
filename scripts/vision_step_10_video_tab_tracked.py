@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import sys
 
 from fretvision.fusion import fret_position, hand_fret, choose_position
 from fretvision.tab import render_tab, describe_position
@@ -7,10 +8,13 @@ from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.tuning import STANDARD_GUITAR
 from scripts.audio_step_04_transcribe import transcribe
 from scripts.vision_step_04_combine import find_fingertips, click_two_points
-from scripts.vision_step_05_frames import VIDEO_PATH, AUDIO_PATH, SETTLE_SECONDS
+from scripts.vision_step_05_frames import SETTLE_SECONDS
 from scripts.vision_step_08_track_points import upright
 from scripts.vision_step_09_track_guitar import neck_mask, MIN_POINTS
 
+NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
+VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
+AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
 def main():
     fretboard = Fretboard(STANDARD_GUITAR)

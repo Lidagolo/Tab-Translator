@@ -64,3 +64,7 @@ def test_distance_off_the_neck_line_does_not_matter():
 def test_hand_fret_ignores_one_wild_finger():
     frets = {"thumb": 0.0, "index": 1.2, "middle": 1.5, "ring": 1.8, "pinky": -2.5}
     assert hand_fret(frets) == pytest.approx(1.35)
+
+def test_point_past_the_bridge_does_not_crash():
+    # t = 2.5: beyond where the string ends
+    assert fret_position((250, 0), NUT, FRET_12) == float("inf")
