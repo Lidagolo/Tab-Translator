@@ -1,6 +1,8 @@
 """Combine audio candidates with vision's hand position."""
 
 import math
+import statistics
+
 
 FINGERS = ("index", "middle", "ring", "pinky")
 
@@ -12,9 +14,12 @@ def fret_position(point, nut, fret_12):
     return -12 * math.log2(1 - t / 2)
 
 def hand_fret(fingertip_frets):
-    """Average fret position of the fingers (thumb excluded: it's behind the neck)."""
-    values = [fingertip_frets[name] for name in FINGERS]
-    return sum(values) / len(values)
+    """Median fret of the fingers (thumb excluded: it's behind the neck).
+
+    Median, not mean: MediaPipe sometimes guesses a hidden fingertip far off
+    (e.g. on the headstock), and one wild value barely moves the median.
+    """
+    return statistics.median(fingertip_frets[name] for name in FINGERS)
 
 
 def choose_position(candidates, hand_fret=None, previous=None):

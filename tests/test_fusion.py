@@ -60,3 +60,7 @@ def test_distance_off_the_neck_line_does_not_matter():
     on_line = fret_position((50, 0), NUT, FRET_12)
     off_line = fret_position((50, 20), NUT, FRET_12)
     assert off_line == pytest.approx(on_line)
+
+def test_hand_fret_ignores_one_wild_finger():
+    frets = {"thumb": 0.0, "index": 1.2, "middle": 1.5, "ring": 1.8, "pinky": -2.5}
+    assert hand_fret(frets) == pytest.approx(1.35)
