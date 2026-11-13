@@ -1,6 +1,6 @@
+import sys
 import cv2
 import numpy as np
-import sys
 
 from fretvision.fusion import fret_position, hand_fret, choose_position
 from fretvision.tab import render_tab, describe_position
@@ -15,6 +15,7 @@ from scripts.vision_step_09_track_guitar import neck_mask, MIN_POINTS
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 AUDIO_PATH = f"assets/test_video/{NAME}.wav"
+
 
 def main():
     fretboard = Fretboard(STANDARD_GUITAR)
@@ -55,6 +56,8 @@ def main():
             if tips is not None:
                 frets = {f: fret_position(p, tracked_nut, tracked_12) for f, p in tips.items()}
                 hand = hand_fret(frets)
+                if not np.isfinite(hand):
+                    hand = None
 
             choice = choose_position(fretboard.positions_for(note), hand, previous)
             chosen.append(choice)
@@ -62,6 +65,15 @@ def main():
 
             where = f"hand at fret ~{hand:.2f}" if hand is not None else "no hand, used fallback"
             print(f"frame {frame_no}  {note.name()}: {where} -> {describe_position(choice)}")
+
+            # debug image for this note
+            debug = frame.copy()
+            for x, y in current.reshape(-1, 2):
+                cv2.circle(debug, (int(x), int(y)), 14, (0, 255, 0), -1)      # green: tracked nut + fret 12
+            if tips is not None:
+                for x, y in tips.values():
+                    cv2.circle(debug, (int(x), int(y)), 10, (0, 0, 255), -1)  # red: fingertips
+            cv2.imwrite(f"outputs/debug_{NAME}_note_{len(chosen)}.png", debug)
 
         # move on to the next frame and update the tracking
         ok, frame = cap.read()
@@ -81,8 +93,13 @@ def main():
 
         motion, _ = cv2.estimateAffinePartial2D(original, features, method=cv2.RANSAC,
                                                 ransacReprojThreshold=3.0)
+        
         if motion is not None:
-            current = cv2.transform(clicks, motion)
+            scale = np.hypot(motion[0, 0], motion[1, 0])   # how much bigger/smaller vs the first frame
+            if 0.85 < scale < 1.15:
+                current = cv2.transform(clicks, motion)
+            elif frame_no % 10 == 0:
+                print(f"frame {frame_no}: rejected motion (scale {scale:.2f})")
         prev_gray = gray
 
     cap.release()
@@ -95,3 +112,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
