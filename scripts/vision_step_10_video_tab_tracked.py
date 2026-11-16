@@ -7,7 +7,7 @@ from fretvision.tab import render_tab, describe_position
 from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.tuning import STANDARD_GUITAR
 from scripts.audio_step_04_transcribe import transcribe
-from scripts.vision_step_04_combine import find_fingertips, click_two_points
+from scripts.vision_step_04_combine import find_fingertips, click_two_points, neck_box
 from scripts.vision_step_05_frames import SETTLE_SECONDS
 from scripts.vision_step_08_track_points import upright
 from scripts.vision_step_09_track_guitar import pick_features, MIN_POINTS
@@ -51,7 +51,12 @@ def main():
             tracked_nut, tracked_12 = current.reshape(-1, 2)
 
             hand = None
-            tips = find_fingertips(frame)
+            tips = None
+            for t0, t1 in [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]:   # whole neck, lower half, upper half
+                box = neck_box(frame.shape, tracked_nut, tracked_12, t0, t1)
+                tips = find_fingertips(frame, box)
+                if tips is not None:
+                    break
             if tips is not None:
                 frets = {f: fret_position(p, tracked_nut, tracked_12) for f, p in tips.items()}
                 hand = hand_fret(frets)
@@ -67,6 +72,7 @@ def main():
 
             # debug image for this note
             debug = frame.copy()
+            cv2.rectangle(debug, box[:2], box[2:], (255, 0, 0), 3)       # blue: hand search box
             for x, y in current.reshape(-1, 2):
                 cv2.circle(debug, (int(x), int(y)), 14, (0, 255, 0), -1)      # green: tracked nut + fret 12
             if tips is not None:

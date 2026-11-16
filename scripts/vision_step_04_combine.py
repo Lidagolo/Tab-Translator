@@ -1,5 +1,6 @@
 import math
 import cv2
+import numpy as np
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python import vision
@@ -17,11 +18,37 @@ NOTE = "A3"
 FINGERTIPS = {4: "thumb", 8: "index", 12: "middle", 16: "ring", 20: "pinky"}
 
 
-def find_fingertips(bgr):
-    """Return {finger: (x, y)} in full-image pixels for the fretting hand, or None."""
+def neck_box(shape, nut, fret_12, t_start=-0.1, t_end=1.5):
+    """Crop box (x0, y0, x1, y1) around part of the neck where the fretting hand can be.
+
+    t_start, t_end: which stretch of the neck (0 = nut, 1 = fret 12, 1.5 ~ fret 22).
+    """
+    nut, fret_12 = np.array(nut, float), np.array(fret_12, float)
+    along = fret_12 - nut                     # nut -> fret 12
+    length = np.linalg.norm(along)
+    start = nut + t_start * along
+    end = nut + t_end * along
+    margin = 0.35 * length                    # the hand reaches above and below the neck
+
+    h, w = shape[:2]
+    x0 = int(max(0, min(start[0], end[0]) - margin))
+    x1 = int(min(w, max(start[0], end[0]) + margin))
+    y0 = int(max(0, min(start[1], end[1]) - margin))
+    y1 = int(min(h, max(start[1], end[1]) + margin))
+    return x0, y0, x1, y1
+
+
+def find_fingertips(bgr, box=None):
+    """Return {finger: (x, y)} in full-image pixels for the fretting hand, or None.
+
+    box: (x0, y0, x1, y1) region to search. If not given, use the old fixed
+    fractions (still used by the single-photo steps).
+    """
     h, w = bgr.shape[:2]
-    x0, x1 = int(0.35 * w), int(0.85 * w)
-    y0, y1 = int(0.10 * h), int(0.80 * h)
+    if box is None:
+        box = (int(0.35 * w), int(0.10 * h), int(0.85 * w), int(0.80 * h))
+    x0, y0, x1, y1 = box
+
     crop = bgr[y0:y1, x0:x1]
     rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -66,15 +93,6 @@ def click_two_points(bgr):
     if len(clicks) != 2:
         raise SystemExit(f"Need exactly 2 clicks, got {len(clicks)}")
     return clicks[0], clicks[1]
-
-
-# def fret_position(point, nut, fret_12):
-#     """How many frets from the nut a point is, as a decimal."""
-#     vx, vy = fret_12[0] - nut[0], fret_12[1] - nut[1]
-#     px, py = point[0] - nut[0], point[1] - nut[1]
-#     t = (px * vx + py * vy) / (vx * vx + vy * vy)
-#     return -12 * math.log2(1 - t / 2)
-
 
 def main():
     bgr = cv2.imread(IMAGE_PATH)
