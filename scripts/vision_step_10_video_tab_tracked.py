@@ -10,7 +10,7 @@ from scripts.audio_step_04_transcribe import transcribe
 from scripts.vision_step_04_combine import find_fingertips, click_two_points
 from scripts.vision_step_05_frames import SETTLE_SECONDS
 from scripts.vision_step_08_track_points import upright
-from scripts.vision_step_09_track_guitar import neck_mask, MIN_POINTS
+from scripts.vision_step_09_track_guitar import pick_features, MIN_POINTS
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
@@ -36,8 +36,7 @@ def main():
     clicks = np.array([[nut], [fret_12]], dtype=np.float32)
 
     prev_gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    features = cv2.goodFeaturesToTrack(prev_gray, maxCorners=300, qualityLevel=0.01,
-                                       minDistance=8, mask=neck_mask(frame.shape, nut, fret_12))
+    features = pick_features(prev_gray, nut, fret_12, "both")
     original = features.copy()
     current = clicks                  # tracked nut + fret 12 for the current frame
 
@@ -96,7 +95,7 @@ def main():
         
         if motion is not None:
             scale = np.hypot(motion[0, 0], motion[1, 0])   # how much bigger/smaller vs the first frame
-            if 0.85 < scale < 1.15:
+            if 0.75 < scale < 1.3:
                 current = cv2.transform(clicks, motion)
             elif frame_no % 10 == 0:
                 print(f"frame {frame_no}: rejected motion (scale {scale:.2f})")

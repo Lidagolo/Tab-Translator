@@ -1,25 +1,51 @@
+import sys
 import cv2
 import numpy as np
 
 from scripts.vision_step_04_combine import click_two_points
-from scripts.vision_step_05_frames import VIDEO_PATH
 from scripts.vision_step_08_track_points import upright
 
-OUT_PATH = "outputs/track_guitar.mp4"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
+MODE = sys.argv[2] if len(sys.argv) > 2 else "both"      # "headstock" or "both"
+VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
+OUT_PATH = f"outputs/track_guitar_{NAME}_{MODE}.mp4"
 MIN_POINTS = 8   # below this, don't trust the motion estimate
 
 
-def neck_mask(shape, nut, fret_12):
-    """White band around the neck + headstock, built from the two clicks."""
+def region_mask(shape, nut, fret_12, t_start, t_end, half_width):
+    """White band along the neck between two positions.
+
+    Positions are in units of the nut->fret-12 length:
+    0 = nut, 1 = fret 12, 2 = bridge, negative = headstock side.
+    half_width is also a fraction of that length.
+    """
     nut, fret_12 = np.array(nut, float), np.array(fret_12, float)
-    v = nut - fret_12                                  # direction toward the headstock
-    length = np.linalg.norm(v)
-    start = fret_12 - 0.15 * v                          # a little past fret 12
-    end = nut + 0.45 * v                                # well into the headstock
+    along = fret_12 - nut
+    length = np.linalg.norm(along)
+    a = nut + t_start * along
+    b = nut + t_end * along
     mask = np.zeros(shape[:2], dtype=np.uint8)
-    cv2.line(mask, tuple(start.astype(int)), tuple(end.astype(int)), 255,
-             thickness=int(0.3 * length))
+    cv2.line(mask, tuple(a.astype(int)), tuple(b.astype(int)), 255,
+             thickness=max(1, int(2 * half_width * length)))
     return mask
+
+
+def pick_features(gray, nut, fret_12, mode="both"):
+    """Pick trackable points, with a separate quota per region so no region crowds out another."""
+    regions = [("headstock", -0.6, -0.05, 0.25, 150)]
+    if mode == "both":
+        regions.append(("body", 1.4, 1.8, 0.12, 150))      # narrow: stay on the guitar
+
+    found = []
+    for name, t0, t1, half_width, quota in regions:
+        mask = region_mask(gray.shape, nut, fret_12, t0, t1, half_width)
+        pts = cv2.goodFeaturesToTrack(gray, maxCorners=quota, qualityLevel=0.01,
+                                      minDistance=8, mask=mask)
+        count = 0 if pts is None else len(pts)
+        print(f"  {name}: {count} points")
+        if pts is not None:
+            found.append(pts)
+    return np.concatenate(found)
 
 
 def main():
@@ -34,11 +60,9 @@ def main():
     clicks = np.array([[nut], [fret_12]], dtype=np.float32)
 
     prev_gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    mask = neck_mask(frame.shape, nut, fret_12)
-    features = cv2.goodFeaturesToTrack(prev_gray, maxCorners=300, qualityLevel=0.01,
-                                       minDistance=8, mask=mask)
+    print(f"Mode: {MODE}")
+    features = pick_features(prev_gray, nut, fret_12, MODE)
     original = features.copy()          # where each feature was in the first frame
-    print(f"Tracking {len(features)} points on the guitar")
 
     h, w = frame.shape[:2]
     writer = cv2.VideoWriter(OUT_PATH, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
@@ -68,14 +92,14 @@ def main():
             print(f"frame {frame_no}: only {len(features)} points left, stopping")
             break
 
-        # one motion of the whole guitar: first frame -> now (RANSAC ignores outliers)
         motion, inliers = cv2.estimateAffinePartial2D(original, features,
                                                       method=cv2.RANSAC,
                                                       ransacReprojThreshold=3.0)
         if motion is not None:
             current_clicks = cv2.transform(clicks, motion)
         if frame_no % 30 == 0:
-            print(f"frame {frame_no}: {len(features)} points, {int(inliers.sum())} agree")
+            scale = np.hypot(motion[0, 0], motion[1, 0]) if motion is not None else 0
+            print(f"frame {frame_no}: {len(features)} points, {int(inliers.sum())} agree, scale {scale:.2f}")
 
         prev_gray = gray
 
@@ -86,3 +110,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
