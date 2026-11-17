@@ -1,6 +1,8 @@
 import pytest
 from fretvision.fusion import hand_fret, choose_position, fret_position
 from fretvision.fusion import hand_fret, choose_position
+from fretvision.fusion import hand_fret, choose_position, fret_position, string_position
+
 
 # Audio's candidates for F#3: (string, fret)
 F_SHARP_3 = [(0, 14), (1, 9), (2, 4)]
@@ -68,3 +70,26 @@ def test_hand_fret_ignores_one_wild_finger():
 def test_point_past_the_bridge_does_not_crash():
     # t = 2.5: beyond where the string ends
     assert fret_position((250, 0), NUT, FRET_12) == float("inf")
+
+def test_low_e_at_the_nut():
+    assert string_position((0, 5.5), NUT, FRET_12) == pytest.approx(0)
+
+def test_high_e_at_the_nut():
+    assert string_position((0, -5.5), NUT, FRET_12) == pytest.approx(5)
+
+def test_centre_of_neck_is_between_d_and_g():
+    assert string_position((0, 0), NUT, FRET_12) == pytest.approx(2.5)
+
+def test_strings_spread_out_further_up_the_neck():
+    # at fret 12 (t = 1) the spread is 0.135 * 100 = 13.5 px, so low E is at +6.75
+    assert string_position((100, 6.75), NUT, FRET_12) == pytest.approx(0)
+
+def test_works_on_a_tilted_neck():
+    # same as the low-E test, but the neck points straight down the image
+    assert string_position((-5.5, 0), (0, 0), (0, 100)) == pytest.approx(0)
+
+def test_bass_has_four_strings():
+    # bass spacing: 0.07 at the nut -> 7 px, so the highest string (G, index 3) is at -3.5
+    assert string_position((0, -3.5), NUT, FRET_12,
+                           num_strings=4, spread=(0.07, 0.13)) == pytest.approx(3)
+    
