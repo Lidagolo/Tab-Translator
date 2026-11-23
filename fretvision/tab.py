@@ -14,14 +14,18 @@ def describe_position(position):
     return f"{ORDINALS[string]} string ({LABELS[string]}), {where}"
 
 def render_tab(positions):
-    """Return the tab as a list of lines, high e on top."""
+    """Return the tab as a list of lines, high e on top.
+    Each item is one column: a (string, fret) note, or a list of notes played together."""
+    columns = [item if isinstance(item, list) else [item] for item in positions]
     lines = []
-    for s in range(5, -1, -1):           # one line per string, high e first
+    for s in range(5, -1, -1):              # one line per string, high e first
         line = LABELS[s] + "|"
-        for string, fret in positions:   # one column per note
-            width = len(str(fret))
-            if s == string:
-                line += "-" + str(fret) + "-"
+        for column in columns:
+            width = max(len(str(fret)) for _, fret in column)   # widest fret in this column
+            frets = dict(column)                                # string -> fret
+            if s in frets:
+                text = str(frets[s])
+                line += "-" + text + "-" * (width - len(text) + 1)
             else:
                 line += "-" * (width + 2)
         lines.append(line + "|")
