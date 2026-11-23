@@ -32,7 +32,7 @@ def group_by_onset(events, window=WINDOW_SEC):
     return groups
 
 MIN_DURATION = 0.15   # notes shorter than this are ignored (guess: junk is short)
-HARMONICS = {12, 19, 24, 28}   # 2nd-5th harmonics, in semitones above the note played
+HARMONICS = {12, 19, 24, 28, 31, 34, 36}   # 2nd-8th harmonics, in semitones above the note played
 STEP = 0.1            # look at what's sounding every 0.1 s
 REL_FLOOR = 0.4   # ignore notes quieter than 40% of the loudest note ringing at that moment
 MIN_MULTI = 0.3   # 2+ classes for at least this long = several notes played together
