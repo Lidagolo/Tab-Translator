@@ -4,9 +4,13 @@ import numpy as np
 
 from fretvision.fusion import fret_position, hand_fret, choose_position
 from fretvision.tab import render_tab, describe_position
+from fretvision.theory.chord import pitch_name
+from fretvision.theory.chord_shapes import chord_voicing
 from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.tuning import STANDARD_GUITAR
 from scripts.audio_step_04_transcribe import transcribe
+from scripts.audio_step_08_onset_groups import raw_events, multi_stretches, STEP, MIN_DURATION
+from scripts.audio_step_09_name_chords import time_per_class, lowest_note, best_chord, KEEP_SHARE
 from scripts.vision_step_04_combine import find_fingertips, click_two_points, neck_box
 from scripts.vision_step_05_frames import SETTLE_SECONDS
 from scripts.vision_step_08_track_points import upright
@@ -17,6 +21,7 @@ VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
 HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]   # whole neck, lower half, upper half
+CHORD_MARGIN = 0.2   # a single note starting this soon before a chord is part of the strum
 
 
 def open_video(video_path):
@@ -61,15 +66,66 @@ def save_debug(frame, box, current, tips, path):
     cv2.imwrite(path, debug)
 
 
+def strongest_note(events, name, start, end):
+    """The octave of this letter that rang longest in the stretch (used to place it)."""
+    candidates = [e for e in events
+                  if e["start"] <= end and e["end"] > start
+                  and e["duration"] >= MIN_DURATION and pitch_name(e["note"]) == name]
+    best = max(candidates, key=lambda e: min(e["end"], end) - max(e["start"], start))
+    return best["note"]
+
+
+def find_chords(audio_path):
+    """Chord moments (steps 08 + 09): [{"start", "end", "name", "play"}].
+    "name" is e.g. "Am", or None if the notes aren't a known chord.
+    "play" is the notes to place one by one if there's no chord shape."""
+    events = raw_events(audio_path)
+    chords = []
+    for start, end, _ in multi_stretches(events):
+        length = end - start + STEP
+        seconds = time_per_class(events, start, end)
+        kept = [n for n, s in seconds.items() if s >= KEEP_SHARE * length - 1e-9]
+        bass_first = sorted((lowest_note(events, n, start, end) for n in kept),
+                            key=lambda n: n.midi)
+        name, _extras = best_chord(bass_first)
+        play = sorted((strongest_note(events, n, start, end) for n in kept),
+                      key=lambda n: n.midi)
+        chords.append({"start": start, "end": end, "name": name, "play": play})
+    return chords
+
+
+def place_notes(notes, fretboard, hand, previous):
+    """Fallback: put each note near the hand, each on a different string."""
+    used, placed = set(), []
+    for note in notes:
+        options = [p for p in fretboard.positions_for(note) if p[0] not in used]
+        if options:
+            p = choose_position(options, hand, previous)
+            placed.append(p)
+            used.add(p[0])
+    return placed
+
+
 def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
-    """Video + the two clicks (made on the first frame) -> one result per note.
-    Each result: {"time", "note", "hand", "position"}. Positions go to render_tab."""
+    """Video + the two clicks (made on the first frame) -> one result per note or chord.
+    Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}."""
     fretboard = Fretboard(STANDARD_GUITAR)
-    events = transcribe(audio_path)
+
+    # 1. chords first, then single notes that aren't part of a chord
+    chords = find_chords(audio_path)
+    singles = [e for e in transcribe(audio_path)
+               if not any(c["start"] - CHORD_MARGIN <= e["start"] <= c["end"] for c in chords)]
+
+    items = ([{"kind": "note", "start": e["start"], "note": e["note"]} for e in singles]
+             + [{"kind": "chord", **c} for c in chords])
+    items.sort(key=lambda i: i["start"])
 
     cap, rotation = open_video(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS)
-    note_at_frame = {round((e["start"] + SETTLE_SECONDS) * fps): e for e in events}
+    items_at_frame = {}
+    for item in items:
+        frame_no = round((item["start"] + SETTLE_SECONDS) * fps)
+        items_at_frame.setdefault(frame_no, []).append(item)
 
     ok, frame = cap.read()
     frame = upright(frame, rotation)
@@ -85,22 +141,30 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
     frame_no = 0
 
     while True:
-        # is this frame one of the notes?
-        if frame_no in note_at_frame:
-            event = note_at_frame[frame_no]
+        # 2. is anything played at this frame?
+        if frame_no in items_at_frame:
             tracked_nut, tracked_12 = current.reshape(-1, 2)
             hand, box, tips = find_hand(frame, tracked_nut, tracked_12)
 
-            choice = choose_position(fretboard.positions_for(event["note"]), hand, previous)
-            previous = choice
-            results.append({"time": event["start"], "note": event["note"],
-                            "hand": hand, "position": choice})
+            for item in items_at_frame[frame_no]:
+                if item["kind"] == "note":
+                    positions = [choose_position(fretboard.positions_for(item["note"]), hand, previous)]
+                    label = item["note"].name()
+                else:
+                    shape = chord_voicing(item["name"], hand) if item["name"] else None
+                    positions = shape or place_notes(item["play"], fretboard, hand, previous)
+                    label = item["name"] or " + ".join(pitch_name(n) for n in item["play"])
+
+                if positions:
+                    previous = positions[0]
+                results.append({"time": item["start"], "kind": item["kind"], "label": label,
+                                "hand": hand, "positions": positions})
 
             if debug_name:
                 save_debug(frame, box, current, tips,
                            f"outputs/debug_{debug_name}_note_{len(results)}.png")
 
-        # move on to the next frame and update the tracking
+        # 3. move on to the next frame and update the tracking
         ok, frame = cap.read()
         if not ok:
             break
@@ -125,9 +189,15 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
         prev_gray = gray
 
     cap.release()
-    if len(results) != len(events):
-        print(f"Warning: audio heard {len(events)} notes but only {len(results)} were placed")
+    if len(results) != len(items):
+        print(f"Warning: heard {len(items)} notes/chords but only {len(results)} were placed")
     return results
+
+
+def tab_columns(results):
+    """What render_tab needs: a (string, fret) for a note, a list of them for a chord."""
+    return [r["positions"][0] if r["kind"] == "note" else r["positions"]
+            for r in results if r["positions"]]
 
 
 def main():
@@ -135,12 +205,12 @@ def main():
     results = video_to_tab(VIDEO_PATH, AUDIO_PATH, nut, fret_12, debug_name=NAME)
 
     for r in results:
-        where = f"hand at fret ~{r['hand']:.2f}" if r["hand"] is not None else "no hand, used fallback"
-        print(f"{r['time']:5.2f}s  {r['note'].name()}: {where} -> {describe_position(r['position'])}")
+        where = f"hand ~{r['hand']:.2f}" if r["hand"] is not None else "no hand"
+        spots = ", ".join(describe_position(p) for p in r["positions"])
+        print(f"{r['time']:5.2f}s  {r['label']} ({where}): {spots}")
     print()
-    print("\n".join(render_tab([r["position"] for r in results])))
+    print("\n".join(render_tab(tab_columns(results))))
 
 
 if __name__ == "__main__":
     main()
-    

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FretVision</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto;
+           padding: 0 1rem; background: #fafafa; color: #222; }
+    h1 { margin-bottom: 0.2rem; }
+    .step { background: white; border: 1px solid #ddd; border-radius: 10px;
+            padding: 1rem 1.2rem; margin: 1rem 0; }
+    .hidden { display: none; }
+    #frame-box { position: relative; display: inline-block; cursor: crosshair; max-width: 100%; }
+    #frame { max-width: 100%; display: block; border-radius: 6px; }
+    .dot { position: absolute; width: 14px; height: 14px; border-radius: 50%;
+           transform: translate(-50%, -50%); border: 2px solid white; pointer-events: none; }
+    .dot.nut { background: #2a9d8f; }
+    .dot.fret { background: #e76f51; }
+    button { font-size: 1rem; padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #aaa;
+             background: white; cursor: pointer; margin-right: 0.5rem; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    #tab { font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem;
+           background: #1e1e1e; color: #eee; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+    #status { color: #666; }
+  </style>
+</head>
+<body>
+  <h1>FretVision</h1>
+  <p id="status">Choose a video of you playing.</p>
+
+  <!-- Step 1: upload -->
+  <div class="step" id="step-upload">
+    <input type="file" id="video" accept="video/*">
+    <button id="upload-btn">Upload</button>
+  </div>
+
+  <!-- Step 2: click nut and 12th fret -->
+  <div class="step hidden" id="step-click">
+    <p id="click-help">Click the <b>nut</b>.</p>
+    <div id="frame-box">
+      <img id="frame" alt="first frame of your video">
+    </div>
+    <p>
+      <button id="reset-btn">Redo clicks</button>
+      <button id="tab-btn" disabled>Make tab</button>
+    </p>
+  </div>
+
+  <!-- Step 3: result -->
+  <div class="step hidden" id="step-result">
+    <pre id="tab"></pre>
+    <ol id="notes"></ol>
+  </div>
+
+  <script>
+    let job = null;
+    let clicks = [];   // real video pixels: [[x, y], [x, y]]
+
+    const $ = (id) => document.getElementById(id);
+    const status = (text) => { $("status").textContent = text; };
+
+    // ---- Step 1: upload the video ----
+    $("upload-btn").onclick = async () => {
+      const file = $("video").files[0];
+      if (!file) { status("Pick a video first."); return; }
+
+      status("Uploading and reading the video…");
+      $("upload-btn").disabled = true;
+      const form = new FormData();
+      form.append("video", file);
+      const res = await fetch("/upload", { method: "POST", body: form });
+      $("upload-btn").disabled = false;
+      if (!res.ok) { status("Upload failed: " + await res.text()); return; }
+
+      job = (await res.json()).job;
+      $("frame").src = `/frame/${job}`;
+      resetClicks();
+      $("step-click").classList.remove("hidden");
+      $("step-result").classList.add("hidden");
+      status("Now click two spots on the guitar.");
+    };
+
+    // ---- Step 2: clicks ----
+    $("frame").onclick = (event) => {
+      if (clicks.length === 2) return;
+      const img = $("frame");
+      const rect = img.getBoundingClientRect();
+      const shownX = event.clientX - rect.left;   // where you clicked on the (shrunk) image
+      const shownY = event.clientY - rect.top;
+
+      // the image is shown smaller than the real frame: scale back to real pixels
+      const scale = img.naturalWidth / rect.width;
+      clicks.push([shownX * scale, shownY * scale]);
+
+      const dot = document.createElement("div");
+      dot.className = "dot " + (clicks.length === 1 ? "nut" : "fret");
+      dot.style.left = (shownX / rect.width * 100) + "%";
+      dot.style.top = (shownY / rect.height * 100) + "%";
+      $("frame-box").appendChild(dot);
+
+      if (clicks.length === 1) {
+        $("click-help").innerHTML = "Now click the <b>12th fret</b>.";
+      } else {
+        $("click-help").innerHTML = "Done. Press <b>Make tab</b>.";
+        $("tab-btn").disabled = false;
+      }
+    };
+
+    function resetClicks() {
+      clicks = [];
+      document.querySelectorAll(".dot").forEach((d) => d.remove());
+      $("click-help").innerHTML = "Click the <b>nut</b>.";
+      $("tab-btn").disabled = true;
+    }
+    $("reset-btn").onclick = resetClicks;
+
+    // ---- Step 3: make the tab ----
+    $("tab-btn").onclick = async () => {
+      status("Working… (this takes a little while)");
+      $("tab-btn").disabled = true;
+      const res = await fetch("/tab", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job, nut: clicks[0], fret_12: clicks[1] }),
+      });
+      $("tab-btn").disabled = false;
+      if (!res.ok) { status("Something went wrong: " + await res.text()); return; }
+
+      const data = await res.json();
+      $("tab").textContent = data.tab.join("\n");
+      $("notes").innerHTML = "";
+      for (const n of data.notes) {
+        const li = document.createElement("li");
+        li.textContent = `${n.time.toFixed(2)}s  ${n.note}  →  ${n.where}`;
+        $("notes").appendChild(li);
+      }
+      $("step-result").classList.remove("hidden");
+      status("Here's your tab.");
+    };
+  </script>
+</body>
+</html>

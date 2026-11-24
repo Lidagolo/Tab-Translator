@@ -1,0 +1,91 @@
+"""FretVision web server: upload a video, click two points, get a tab."""
+
+import subprocess
+import uuid
+from pathlib import Path
+
+import cv2
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from fretvision.tab import render_tab, describe_position
+from scripts.vision_step_10_video_tab_tracked import first_frame, video_to_tab, tab_columns
+
+UPLOADS = Path("outputs/uploads")
+UPLOADS.mkdir(parents=True, exist_ok=True)
+
+app = FastAPI()
+
+
+def extract_audio(video_path, wav_path):
+    """Pull the audio out of the video as a .wav (with no metadata, so no GPS)."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path),
+                    "-vn", "-map_metadata", "-1", str(wav_path)], check=True)
+
+
+def job_folder(job):
+    """The folder for one upload. Only allow simple ids, so nobody can ask for other files."""
+    if not job.isalnum():
+        raise HTTPException(400, "bad job id")
+    folder = UPLOADS / job
+    if not folder.exists():
+        raise HTTPException(404, "no such upload")
+    return folder
+
+
+def shape_text(positions):
+    """Chord-chart style, low E first: [(1,0),(2,2),(3,2),(4,1),(5,0)] -> 'x 0 2 2 1 0'."""
+    frets = dict(positions)
+    return " ".join(str(frets[s]) if s in frets else "x" for s in range(6))
+
+
+class Clicks(BaseModel):
+    job: str
+    nut: list[float]       # [x, y] in real video pixels
+    fret_12: list[float]
+
+
+@app.get("/")
+def home():
+    """The web page."""
+    return FileResponse(Path(__file__).parent / "index.html")
+
+
+@app.post("/upload")
+async def upload(video: UploadFile = File(...)):
+    """Save the video, pull out its audio, save its first frame. Returns a job id."""
+    job = uuid.uuid4().hex[:8]
+    folder = UPLOADS / job
+    folder.mkdir()
+    video_path = folder / ("video" + (Path(video.filename).suffix or ".mov"))
+    video_path.write_bytes(await video.read())
+
+    extract_audio(video_path, folder / "audio.wav")
+    cv2.imwrite(str(folder / "first.jpg"), first_frame(str(video_path)))
+    return {"job": job}
+
+
+@app.get("/frame/{job}")
+def frame(job: str):
+    """The first frame, for the user to click the nut and 12th fret on."""
+    return FileResponse(job_folder(job) / "first.jpg")
+
+
+@app.post("/tab")
+def tab(clicks: Clicks):
+    """Run the whole pipeline and return the tab plus one line per note or chord."""
+    folder = job_folder(clicks.job)
+    video_path = next(folder.glob("video.*"))
+    nut = tuple(round(v) for v in clicks.nut)
+    fret_12 = tuple(round(v) for v in clicks.fret_12)
+
+    results = video_to_tab(str(video_path), str(folder / "audio.wav"), nut, fret_12)
+    return {
+        "tab": render_tab(tab_columns(results)),
+        "notes": [{"time": round(r["time"], 2),
+                   "note": r["label"],
+                   "where": (describe_position(r["positions"][0]) if r["kind"] == "note"
+                             else shape_text(r["positions"]))}
+                  for r in results if r["positions"]],
+    }
