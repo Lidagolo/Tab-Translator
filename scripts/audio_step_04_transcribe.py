@@ -31,16 +31,21 @@ ONNX_MODEL_PATH = BASIC_PITCH_DIR / "saved_models" / "icassp_2022" / "nmp.onnx"
 MIN_VELOCITY = 0.40
 MIN_DURATION_SEC = 0.30
 
-# Semitone intervals we treat as harmonic overtones of a fundamental.
-# +12 = octave up (2x frequency), the most common ghost pattern.
-# We can add +19, +24 later if needed but they risk dropping real chord notes.
-HARMONIC_INTERVALS = [12, 24]
+# Semitone intervals we treat as harmonic overtones of a fundamental (2nd-8th harmonics).
+# Chords now go through steps 08/09, so this only has to protect single notes.
+HARMONIC_INTERVALS = [12, 19, 24, 28, 31, 34, 36]
 
 # A candidate is only filtered as a ghost if its velocity is at most
 # this fraction of the fundamental's velocity. 0.85 means "the ghost must
 # be at least 15% quieter." Prevents filtering real notes that happen to
 # be an octave up.
 GHOST_VELOCITY_RATIO = 0.85
+
+# Two or more octaves up (+24 and higher), harmonics can be as loud as the note
+# itself, and a real note that high over a ringing note is rare.
+# So there, only keep the candidate if it's clearly louder.
+FAR_HARMONIC = 24
+FAR_GHOST_RATIO = 1.1
 
 def _overlaps(a: dict, b: dict) -> bool:
     """Return True if events a and b overlap in time."""
@@ -62,7 +67,8 @@ def _is_harmonic_ghost(candidate: dict, fundamental: dict) -> bool:
     if semitones_above not in HARMONIC_INTERVALS:
         return False
 
-    if candidate["velocity"] > fundamental["velocity"] * GHOST_VELOCITY_RATIO:
+    ratio = FAR_GHOST_RATIO if semitones_above >= FAR_HARMONIC else GHOST_VELOCITY_RATIO
+    if candidate["velocity"] > fundamental["velocity"] * ratio:
         return False
 
     return True
