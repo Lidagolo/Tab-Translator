@@ -23,6 +23,7 @@
     #tab { font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem;
            background: #1e1e1e; color: #eee; padding: 1rem; border-radius: 6px; overflow-x: auto; }
     #status { color: #666; }
+    .warning { background: #fff4d6; border: 1px solid #e9c46a; padding: 0.6rem 0.8rem; border-radius: 6px; }
   </style>
 </head>
 <body>
@@ -37,6 +38,7 @@
 
   <!-- Step 2: click nut and 12th fret -->
   <div class="step hidden" id="step-click">
+    <p id="warning" class="warning hidden"></p>
     <p id="click-help">Click the <b>nut</b>.</p>
     <div id="frame-box">
       <img id="frame" alt="first frame of your video">
@@ -73,7 +75,10 @@
       $("upload-btn").disabled = false;
       if (!res.ok) { status("Upload failed: " + await res.text()); return; }
 
-      job = (await res.json()).job;
+      const data = await res.json();
+      job = data.job;
+      $("warning").textContent = data.warning || "";
+      $("warning").classList.toggle("hidden", !data.warning);
       $("frame").src = `/frame/${job}`;
       resetClicks();
       $("step-click").classList.remove("hidden");

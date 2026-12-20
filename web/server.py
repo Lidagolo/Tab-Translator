@@ -3,6 +3,8 @@
 import subprocess
 import uuid
 from pathlib import Path
+import librosa
+import numpy as np
 
 import cv2
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -23,6 +25,18 @@ def extract_audio(video_path, wav_path):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path),
                     "-vn", "-map_metadata", "-1", str(wav_path)], check=True)
 
+QUIET_PEAK_DB = -28   # good recordings peak around -18 to -23 dB; speed_01 (too quiet) peaked at -32
+
+
+def quiet_warning(wav_path):
+    """A warning message if the recording is too quiet to trust, otherwise None."""
+    audio, _ = librosa.load(str(wav_path), sr=None, mono=True)
+    peak = float(np.max(np.abs(audio))) if audio.size else 0.0
+    peak_db = 20 * np.log10(peak) if peak > 0 else -120.0
+    if peak_db < QUIET_PEAK_DB:
+        return ("This recording is very quiet, so the tab may include extra notes. "
+                "Try recording with the phone closer to the guitar.")
+    return None
 
 def job_folder(job):
     """The folder for one upload. Only allow simple ids, so nobody can ask for other files."""
@@ -63,7 +77,7 @@ async def upload(video: UploadFile = File(...)):
 
     extract_audio(video_path, folder / "audio.wav")
     cv2.imwrite(str(folder / "first.jpg"), first_frame(str(video_path)))
-    return {"job": job}
+    return {"job": job, "warning": quiet_warning(folder / "audio.wav")}
 
 
 @app.get("/frame/{job}")
