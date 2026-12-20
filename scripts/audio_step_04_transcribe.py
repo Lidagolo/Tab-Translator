@@ -29,7 +29,7 @@ ONNX_MODEL_PATH = BASIC_PITCH_DIR / "saved_models" / "icassp_2022" / "nmp.onnx"
 #   - Drop anything with velocity below MIN_VELOCITY (likely ghost / noise)
 #   - Drop anything shorter than MIN_DURATION_SEC (likely spurious spike)
 MIN_VELOCITY = 0.40
-MIN_DURATION_SEC = 0.30
+MIN_DURATION_SEC = 0.12 
 
 # Semitone intervals we treat as harmonic overtones of a fundamental (2nd-8th harmonics).
 # Chords now go through steps 08/09, so this only has to protect single notes.

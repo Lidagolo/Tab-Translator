@@ -37,12 +37,13 @@ STEP = 0.1            # look at what's sounding every 0.1 s
 REL_FLOOR = 0.4   # ignore notes quieter than 40% of the loudest note ringing at that moment
 MIN_MULTI = 0.3   # 2+ classes for at least this long = several notes played together
 MAX_GAP = 0.2   # a dip this short doesn't split a stretch in two
+MIN_VELOCITY = 0.33   # absolute floor: anything quieter is background noise, even in silence
 
 
 def sounding(events, t, min_duration=MIN_DURATION):
     """Pitch-class names ringing at time t, ignoring short, faint, and harmonic notes."""
     ringing = [e for e in events
-               if e["start"] <= t < e["end"] and e["duration"] >= min_duration]
+            if e["start"] <= t < e["end"] and e["duration"] >= min_duration]
     if not ringing:
         return []
 
