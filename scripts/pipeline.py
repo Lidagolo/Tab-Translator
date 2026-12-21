@@ -106,12 +106,10 @@ def place_notes(notes, fretboard, hand, previous):
     return placed
 
 
-def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
-    """Video + the two clicks (made on the first frame) -> one result per note or chord.
-    Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}."""
-    fretboard = Fretboard(STANDARD_GUITAR)
-
-    # 1. chords first, then single notes that aren't part of a chord
+def listen(audio_path):
+    """The audio half on its own: everything played, in time order.
+    Each item: {"kind": "note", "start", "note"} or {"kind": "chord", "start", "end", "name", "play"}."""
+    # chords first, then single notes that aren't part of a chord
     chords = find_chords(audio_path)
     singles = [e for e in transcribe(audio_path)
                if not any(c["start"] - CHORD_MARGIN <= e["start"] <= c["end"] for c in chords)]
@@ -119,6 +117,23 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
     items = ([{"kind": "note", "start": e["start"], "note": e["note"]} for e in singles]
              + [{"kind": "chord", **c} for c in chords])
     items.sort(key=lambda i: i["start"])
+    return items
+
+
+def label_of(item):
+    """What to call an item: 'E3' for a note, 'Am' for a chord, 'A + C#' for notes that aren't a known chord."""
+    if item["kind"] == "note":
+        return item["note"].name()
+    return item["name"] or " + ".join(pitch_name(n) for n in item["play"])
+
+
+def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
+    """Video + the two clicks (made on the first frame) -> one result per note or chord.
+    Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}."""
+    fretboard = Fretboard(STANDARD_GUITAR)
+
+    # 1. listen: what was played, and when
+    items = listen(audio_path)
 
     cap, rotation = open_video(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -149,11 +164,10 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
             for item in items_at_frame[frame_no]:
                 if item["kind"] == "note":
                     positions = [choose_position(fretboard.positions_for(item["note"]), hand, previous)]
-                    label = item["note"].name()
                 else:
                     shape = chord_voicing(item["name"], hand) if item["name"] else None
                     positions = shape or place_notes(item["play"], fretboard, hand, previous)
-                    label = item["name"] or " + ".join(pitch_name(n) for n in item["play"])
+                label = label_of(item)
 
                 if positions:
                     previous = positions[0]
