@@ -1,0 +1,8 @@
+{
+  "expected": 28,
+  "right": 26,
+  "extra": 7,
+  "crashes": 1,
+  "placed": 7,
+  "heard": 7
+}
