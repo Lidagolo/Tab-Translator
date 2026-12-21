@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tab Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --stage: #0c1220;      /* page background: dim stage blue-black */
+      --raised: #131b2c;     /* inputs, tab block */
+      --string: #26324a;     /* lines and borders, like strings */
+      --text: #e4e9f3;
+      --muted: #8995ab;
+      --blue: #4c8dff;
+      --blue-light: #79a9ff;
+      --nut: #3ddc97;
+      --warn-bg: #2a2212;
+      --warn-line: #6e5520;
+      --sans: "IBM Plex Sans", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--stage); color: var(--text);
+           font-family: var(--sans); font-size: 17px; line-height: 1.55; }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 48px 16px 80px; }
+    .hidden { display: none !important; }
+
+    /* ---- header: title + a little tab ---- */
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px;
+             padding-bottom: 28px; border-bottom: 1px solid var(--string); }
+    h1 { font-size: 2.6rem; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .lede { color: var(--muted); margin: 10px 0 0; max-width: 34ch; }
+    .hero-tab { font-family: var(--mono); font-size: 0.95rem; line-height: 1.45; color: var(--string);
+                margin: 0; white-space: pre; }
+    .hero-tab b { color: var(--blue); font-weight: 600; }
+
+    /* ---- status ---- */
+    .status { display: flex; align-items: center; gap: 10px; color: var(--muted);
+              min-height: 26px; margin: 20px 0 0; }
+    .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--string);
+               border-top-color: var(--blue); animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
+
+    /* ---- sections ---- */
+    section { padding: 28px 0; border-bottom: 1px solid var(--string); }
+    h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 14px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+
+    /* ---- buttons ---- */
+    .btn { font: inherit; font-weight: 600; font-size: 0.95rem; padding: 9px 18px; border-radius: 4px;
+           border: 1px solid var(--string); background: transparent; color: var(--text); cursor: pointer; }
+    .btn:hover:not(:disabled) { border-color: var(--muted); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #06122a; }
+    .btn.primary:hover:not(:disabled) { background: var(--blue-light); border-color: var(--blue-light); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn:focus-visible, .file-pick:focus-within { outline: 2px solid var(--blue-light); outline-offset: 2px; }
+
+    /* ---- step 1: choose a file ---- */
+    .file-pick { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; }
+    .file-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .file-name { color: var(--muted); }
+
+    /* ---- step 2: frame + dots ---- */
+    .warning { background: var(--warn-bg); border-left: 3px solid var(--warn-line); color: #f3d6a4;
+               padding: 10px 14px; margin: 0 0 16px; }
+    .help { margin: 0 0 8px; }
+    .legend { display: flex; gap: 18px; color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px;
+                           border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+    .legend .l-nut::before { background: var(--nut); }
+    .legend .l-fret::before { background: var(--blue); }
+    #frame-box { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; }
+    #frame { display: block; max-width: 100%; border-radius: 4px; }
+    .dot { position: absolute; width: 16px; height: 16px; border-radius: 50%;
+           transform: translate(-50%, -50%); border: 2px solid #fff; pointer-events: none;
+           box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.4); }
+    .dot.nut { background: var(--nut); }
+    .dot.fret { background: var(--blue); }
+
+    /* ---- step 3: the tab ---- */
+    #tab { font-family: var(--mono); font-size: 1.1rem; line-height: 1.5; color: #6f7c96;
+           background: var(--raised); padding: 20px; border-radius: 4px; overflow-x: auto; margin: 0; }
+    #tab .fret { color: var(--blue-light); font-weight: 600; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 0.95rem; }
+    th { text-align: left; color: var(--muted); font-weight: 400; padding: 0 12px 8px 0;
+         border-bottom: 1px solid var(--string); }
+    td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--string); vertical-align: top; }
+    td.time { color: var(--muted); font-variant-numeric: tabular-nums; width: 70px; }
+    td.played { font-weight: 600; width: 100px; }
+    tr.chord td.played { color: var(--blue-light); }
+    tr.chord td.where { font-family: var(--mono); }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 2rem; }
+      .hero-tab { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Tab Translator</h1>
+        <p class="lede">Turns a video of you playing guitar into tab.</p>
+      </div>
+<pre class="hero-tab" aria-hidden="true">e|---------------|
+B|--<b>6</b>------------|
+G|--------<b>7</b>------|
+D|---------------|
+A|-----------<b>7</b>---|
+E|-----<b>5</b>---------|</pre>
+    </header>
+
+    <p class="status"><span id="spinner" class="spinner hidden"></span><span id="status">Choose a video to start.</span></p>
+
+    <!-- Step 1: upload -->
+    <section id="step-upload">
+      <h2>Upload a video</h2>
+      <div class="row">
+        <label class="file-pick">
+          <input type="file" id="video" accept="video/*">
+          <span class="btn">Choose video</span>
+          <span class="file-name" id="file-name">No video chosen</span>
+        </label>
+        <button class="btn primary" id="upload-btn">Upload</button>
+      </div>
+    </section>
+
+    <!-- Step 2: click nut and 12th fret -->
+    <section class="hidden" id="step-click">
+      <h2>Mark the guitar</h2>
+      <p id="warning" class="warning hidden"></p>
+      <p id="click-help" class="help">Click the <b>nut</b>.</p>
+      <div class="legend"><span class="l-nut">Nut</span><span class="l-fret">12th fret</span></div>
+      <div id="frame-box">
+        <img id="frame" alt="First frame of your video">
+      </div>
+      <div class="row">
+        <button class="btn" id="reset-btn">Redo clicks</button>
+        <button class="btn primary" id="tab-btn" disabled>Make tab</button>
+      </div>
+    </section>
+
+    <!-- Step 3: result -->
+    <section class="hidden" id="step-result">
+      <h2>Your tab</h2>
+      <pre id="tab"></pre>
+      <div class="row">
+        <button class="btn" id="copy-btn">Copy tab</button>
+      </div>
+      <table>
+        <thead><tr><th>Time</th><th>Played</th><th>Where</th></tr></thead>
+        <tbody id="notes"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    let job = null;
+    let clicks = [];      // real video pixels: [[x, y], [x, y]]
+    let tabText = "";
+
+    const $ = (id) => document.getElementById(id);
+    const status = (text, busy = false) => {
+      $("status").textContent = text;
+      $("spinner").classList.toggle("hidden", !busy);
+    };
+
+    // show the chosen file's name
+    $("video").onchange = () => {
+      const file = $("video").files[0];
+      $("file-name").textContent = file ? file.name : "No video chosen";
+    };
+
+    // ---- Step 1: upload the video ----
+    $("upload-btn").onclick = async () => {
+      const file = $("video").files[0];
+      if (!file) { status("Choose a video first."); return; }
+
+      status("Uploading the video…", true);
+      $("upload-btn").disabled = true;
+      const form = new FormData();
+      form.append("video", file);
+      const res = await fetch("/upload", { method: "POST", body: form });
+      $("upload-btn").disabled = false;
+      if (!res.ok) { status("Upload failed: " + await res.text()); return; }
+
+      const data = await res.json();
+      job = data.job;
+      $("warning").textContent = data.warning || "";
+      $("warning").classList.toggle("hidden", !data.warning);
+      $("frame").src = `/frame/${job}`;
+      resetClicks();
+      $("step-click").classList.remove("hidden");
+      $("step-result").classList.add("hidden");
+      status("Mark the nut and the 12th fret on the picture.");
+    };
+
+    // ---- Step 2: clicks ----
+    $("frame").onclick = (event) => {
+      if (clicks.length === 2) return;
+      const img = $("frame");
+      const rect = img.getBoundingClientRect();
+      const shownX = event.clientX - rect.left;   // where you clicked on the (shrunk) image
+      const shownY = event.clientY - rect.top;
+
+      // the image is shown smaller than the real frame: scale back to real pixels
+      const scale = img.naturalWidth / rect.width;
+      clicks.push([shownX * scale, shownY * scale]);
+
+      const dot = document.createElement("div");
+      dot.className = "dot " + (clicks.length === 1 ? "nut" : "fret");
+      dot.style.left = (shownX / rect.width * 100) + "%";
+      dot.style.top = (shownY / rect.height * 100) + "%";
+      $("frame-box").appendChild(dot);
+
+      if (clicks.length === 1) {
+        $("click-help").innerHTML = "Now click the <b>12th fret</b>.";
+      } else {
+        $("click-help").innerHTML = "Done. Press <b>Make tab</b>.";
+        $("tab-btn").disabled = false;
+      }
+    };
+
+    function resetClicks() {
+      clicks = [];
+      document.querySelectorAll(".dot").forEach((d) => d.remove());
+      $("click-help").innerHTML = "Click the <b>nut</b>.";
+      $("tab-btn").disabled = true;
+    }
+    $("reset-btn").onclick = resetClicks;
+
+    // ---- Step 3: make the tab ----
+    $("tab-btn").onclick = async () => {
+      status("Making the tab… this takes a little while.", true);
+      $("tab-btn").disabled = true;
+      const res = await fetch("/tab", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job, nut: clicks[0], fret_12: clicks[1] }),
+      });
+      $("tab-btn").disabled = false;
+      if (!res.ok) { status("Couldn't make the tab: " + await res.text()); return; }
+
+      const data = await res.json();
+      tabText = data.tab.join("\n");
+      // highlight fret numbers (the tab only contains letters, |, - and digits)
+      $("tab").innerHTML = tabText.replace(/(\d+)/g, '<span class="fret">$1</span>');
+
+      $("notes").innerHTML = "";
+      for (const n of data.notes) {
+        const tr = document.createElement("tr");
+        if (!n.where.includes("string")) tr.classList.add("chord");
+        for (const [cls, text] of [["time", n.time.toFixed(2) + "s"], ["played", n.note], ["where", n.where]]) {
+          const td = document.createElement("td");
+          td.className = cls;
+          td.textContent = text;
+          tr.appendChild(td);
+        }
+        $("notes").appendChild(tr);
+      }
+      $("step-result").classList.remove("hidden");
+      status("Tab ready.");
+    };
+
+    // copy the plain tab text
+    $("copy-btn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(tabText);
+        $("copy-btn").textContent = "Copied";
+        setTimeout(() => { $("copy-btn").textContent = "Copy tab"; }, 1500);
+      } catch {
+        status("Couldn't copy. Select the tab and copy it by hand.");
+      }
+    };
+  </script>
+</body>
+</html>

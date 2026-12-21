@@ -3,71 +3,223 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FretVision</title>
+  <title>Tab Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto;
-           padding: 0 1rem; background: #fafafa; color: #222; }
-    h1 { margin-bottom: 0.2rem; }
-    .step { background: white; border: 1px solid #ddd; border-radius: 10px;
-            padding: 1rem 1.2rem; margin: 1rem 0; }
-    .hidden { display: none; }
-    #frame-box { position: relative; display: inline-block; cursor: crosshair; max-width: 100%; }
-    #frame { max-width: 100%; display: block; border-radius: 6px; }
-    .dot { position: absolute; width: 14px; height: 14px; border-radius: 50%;
-           transform: translate(-50%, -50%); border: 2px solid white; pointer-events: none; }
-    .dot.nut { background: #2a9d8f; }
-    .dot.fret { background: #e76f51; }
-    button { font-size: 1rem; padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #aaa;
-             background: white; cursor: pointer; margin-right: 0.5rem; }
-    button:disabled { opacity: 0.4; cursor: default; }
-    #tab { font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem;
-           background: #1e1e1e; color: #eee; padding: 1rem; border-radius: 6px; overflow-x: auto; }
-    #status { color: #666; }
-    .warning { background: #fff4d6; border: 1px solid #e9c46a; padding: 0.6rem 0.8rem; border-radius: 6px; }
+    :root {
+      --night: #0b111d;      /* page background */
+      --raised: #121a29;     /* tab block, cards */
+      --line: #243049;       /* borders, like strings */
+      --text: #ece4d4;
+      --muted: #8a96ad;
+      --blue: #4c8dff;
+      --blue-light: #8db4ff;
+      --nut: #3ddc97;
+      --warn-bg: #2a2212;
+      --warn-line: #7a6026;
+      --sans: "Archivo", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--night); }
+    body { margin: 0; color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.6; }
+    .hidden { display: none !important; }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.09;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .spark { fill: #8fa9e0; }
+    .stars { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+    .stars svg { position: absolute; }
+    .burst { filter: drop-shadow(0 0 14px rgba(111,143,201,.55)); }
+    .title-wrap { position: relative; display: inline-block; }
+    .orbit { position: absolute; left: -6%; top: 50%; width: 118%; height: 70%;
+             transform: translateY(-50%); pointer-events: none; overflow: visible; }
+    .brand svg { position: absolute; left: -14px; top: -10px; width: calc(100% + 36px); height: 46px; overflow: visible; }
+
+    /* ---------- hero: words on the left, your guitar on the right ---------- */
+    .hero { position: relative; min-height: 640px; display: flex; align-items: center; overflow: hidden;
+            border-bottom: 1px solid var(--line); }
+    .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 62%;
+                  background: url("/hero.jpg") center / cover no-repeat; }
+    .hero-photo::after { content: ""; position: absolute; inset: 0;
+                         background: linear-gradient(90deg, var(--night) 0%, rgba(11,17,29,.75) 30%, rgba(11,17,29,0) 70%),
+                                     linear-gradient(0deg, rgba(11,17,29,.6) 0%, rgba(11,17,29,0) 40%); }
+    .hero-inner { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 120px 32px 110px; }
+    .brand { position: absolute; top: 30px; left: 32px; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; }
+    .brand span { color: var(--blue); }
+    h1 { margin: 0; max-width: 11ch; font-weight: 800; font-size: clamp(2.6rem, 6vw, 4.8rem);
+         line-height: 1.02; letter-spacing: -0.03em; }
+    .lede { margin: 22px 0 0; max-width: 36ch; color: var(--muted); font-size: 1.15rem; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; align-items: center; }
+    .btn { font: inherit; font-weight: 700; font-size: 1rem; display: inline-flex; align-items: center; gap: 10px;
+           padding: 15px 26px; border-radius: 12px; border: 1px solid var(--line); background: rgba(11,17,29,.6);
+           color: var(--text); cursor: pointer; }
+    .btn svg { width: 20px; height: 20px; flex: none; }
+    .btn:hover:not(:disabled) { border-color: var(--muted); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #06122a; }
+    .btn.primary:hover:not(:disabled) { background: var(--blue-light); border-color: var(--blue-light); }
+    .btn.small { padding: 10px 18px; font-size: 0.95rem; }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn:focus-visible, .pick:focus-within .btn { outline: 2px solid var(--blue-light); outline-offset: 3px; }
+    .pick { display: flex; cursor: pointer; }
+    .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .file-name { color: var(--muted); }
+
+    .status { display: flex; align-items: center; gap: 10px; color: var(--muted); margin: 22px 0 0; min-height: 1.6em; }
+    .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line);
+               border-top-color: var(--blue-light); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
+
+    /* the FADE riff, sitting on the photo */
+    .riff { position: absolute; right: 32px; bottom: 32px; z-index: 1; margin: 0;
+            font-family: var(--mono); font-size: 0.95rem; line-height: 1.45; color: #5d6a85; white-space: pre;
+            background: rgba(11,17,29,.82); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+    .riff b { color: var(--blue-light); font-weight: 600; }
+    .riff .spell { color: var(--text); }
+
+    /* ---------- the working sections ---------- */
+    main { max-width: 1000px; margin: 0 auto; padding: 72px 32px 120px; }
+    .panel { margin: 0 0 80px; }
+    h2 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+    .help { margin: 0 0 6px; font-size: 1.1rem; color: var(--muted); }
+    .help b { color: var(--text); }
+    .warning { background: var(--warn-bg); border-left: 3px solid var(--warn-line); color: #f0d7a6;
+               padding: 12px 16px; margin: 16px 0 20px; border-radius: 4px; }
+    .legend { display: flex; gap: 22px; color: var(--muted); font-size: 0.95rem; margin: 0 0 18px; }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+                           margin-right: 8px; vertical-align: 0; }
+    .legend .l-nut::before { background: var(--nut); }
+    .legend .l-fret::before { background: var(--blue-light); }
+    #frame-box { position: relative; display: block; cursor: crosshair; }
+    #frame { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+    .dot { position: absolute; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%);
+           border: 2px solid #fff; pointer-events: none; box-shadow: 0 0 0 4px rgba(0, 0, 0, .45); }
+    .dot.nut { background: var(--nut); }
+    .dot.fret { background: var(--blue-light); }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+
+    #tab { font-family: var(--mono); font-size: 1.15rem; line-height: 1.55; color: #5d6a85; margin: 20px 0 0;
+           background: var(--raised); border: 1px solid var(--line); border-radius: 8px;
+           padding: 24px 26px; overflow-x: auto; }
+    #tab .fret { color: var(--blue-light); font-weight: 600; }
+
+    .moments { list-style: none; padding: 0; margin: 32px 0 0;
+               display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .moments li { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--raised); }
+    .moments .played { font-weight: 800; font-size: 1.45rem; line-height: 1.2; letter-spacing: -0.01em; }
+    .moments .chord .played { color: var(--blue-light); }
+    .moments .where { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .moments .chord .where { font-family: var(--mono); color: var(--text); }
+    .moments .time { color: var(--muted); font-size: 0.85rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 760px) {
+      .hero { min-height: 0; flex-direction: column; align-items: stretch; }
+      .hero-photo { position: relative; width: 100%; height: 240px; order: 2; }
+      .hero-photo::after { background: linear-gradient(180deg, var(--night) 0%, rgba(11,17,29,0) 45%); }
+      .hero-inner { padding: 90px 16px 32px; }
+      .brand { left: 16px; }
+      .riff { right: 16px; bottom: 16px; font-size: 0.8rem; }
+      .burst { right: 6% !important; top: 4% !important; width: 70px !important; height: 70px !important; }
+      .actions .pick, .actions .btn { width: 100%; justify-content: center; }
+      main { padding: 56px 16px 80px; }
+    }
   </style>
 </head>
 <body>
-  <h1>FretVision</h1>
-  <p id="status">Choose a video of you playing.</p>
-
-  <!-- Step 1: upload -->
-  <div class="step" id="step-upload">
-    <input type="file" id="video" accept="video/*">
-    <button id="upload-btn">Upload</button>
-  </div>
-
-  <!-- Step 2: click nut and 12th fret -->
-  <div class="step hidden" id="step-click">
-    <p id="warning" class="warning hidden"></p>
-    <p id="click-help">Click the <b>nut</b>.</p>
-    <div id="frame-box">
-      <img id="frame" alt="first frame of your video">
+  <header class="hero">
+    <div class="hero-photo" aria-hidden="true">
     </div>
-    <p>
-      <button id="reset-btn">Redo clicks</button>
-      <button id="tab-btn" disabled>Make tab</button>
-    </p>
-  </div>
 
-  <!-- Step 3: result -->
-  <div class="step hidden" id="step-result">
-    <pre id="tab"></pre>
-    <ol id="notes"></ol>
-  </div>
+    <div class="stars" aria-hidden="true">
+      <svg class="burst" style="right:30%;top:8%;width:110px;height:110px" viewBox="0 0 200 200"><path fill="#8fa9e0" d="M165.6,100.0 L106.5,101.5 L165.6,131.6 L105.4,104.3 L136.2,145.3 L103.6,107.6 L121.4,193.9 L100.0,110.8 L80.1,187.2 L96.8,106.6 L50.7,161.9 L94.0,104.8 L43.4,127.2 L93.5,101.5 L35.4,100.0 L88.7,97.4 L16.8,60.0 L91.5,93.2 L43.2,28.8 L96.9,93.5 L84.7,32.8 L100.0,90.2 L119.6,14.3 L104.8,90.0 L159.0,26.0 L105.1,95.9 L174.1,64.3 L109.8,97.8Z"/></svg>
+      <svg style="right:6%;top:16%;width:34px;height:34px" viewBox="-10 -10 20 20"><path class="spark" d="M0 -10 Q1 -1 10 0 Q1 1 0 10 Q-1 1 -10 0 Q-1 -1 0 -10Z"/></svg>
+      <svg style="right:18%;top:52%;width:18px;height:18px" viewBox="-10 -10 20 20"><path class="spark" d="M0 -10 Q1 -1 10 0 Q1 1 0 10 Q-1 1 -10 0 Q-1 -1 0 -10Z"/></svg>
+      <svg style="left:46%;top:74%;width:16px;height:16px" viewBox="-10 -10 20 20"><path class="spark" d="M0 -10 Q1 -1 10 0 Q1 1 0 10 Q-1 1 -10 0 Q-1 -1 0 -10Z" style="fill:#ece4d4;opacity:.7"/></svg>
+      <svg style="left:7%;top:84%;width:22px;height:22px" viewBox="-10 -10 20 20"><path class="spark" d="M0 -10 Q1 -1 10 0 Q1 1 0 10 Q-1 1 -10 0 Q-1 -1 0 -10Z"/></svg>
+    </div>
+
+    <div class="hero-inner">
+      <div class="brand">Tab <span>Translator</span>
+        <svg viewBox="0 0 200 46" aria-hidden="true">
+          <ellipse cx="100" cy="24" rx="97" ry="13" fill="none" stroke="#ece4d4" stroke-width="1" transform="rotate(-5 100 24)" opacity=".6"/>
+          <path class="spark" d="M192 4 q1.2 5 6 6 q-4.8 1 -6 6 q-1.2 -5 -6 -6 q4.8 -1 6 -6z"/>
+        </svg>
+      </div>
+      <div class="title-wrap">
+        <svg class="orbit" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+          <ellipse cx="300" cy="100" rx="296" ry="80" fill="none" stroke="#ece4d4" stroke-width="1.2"
+                   transform="rotate(-6 300 100)" opacity=".45" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <h1>Turn your playing into tab</h1>
+      </div>
+      <p class="lede">Film yourself on guitar or bass, mark two spots on the neck, and get the notes and chords written out.</p>
+
+      <div class="actions">
+        <label class="pick">
+          <input type="file" id="video" accept="video/*">
+          <span class="btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Choose video
+          </span>
+        </label>
+        <button class="btn primary" id="upload-btn">Upload</button>
+        <span class="file-name" id="file-name"></span>
+      </div>
+      <p class="status"><span id="spinner" class="spinner hidden"></span><span id="status"></span></p>
+    </div>
+  </header>
+
+  <main>
+    <!-- Step 2: click nut and 12th fret -->
+    <section class="panel hidden" id="step-click">
+      <h2>Mark the guitar</h2>
+      <p id="click-help" class="help">Click the <b>nut</b>.</p>
+      <p id="warning" class="warning hidden"></p>
+      <div class="legend"><span class="l-nut">Nut</span><span class="l-fret">12th fret</span></div>
+      <div id="frame-box"><img id="frame" alt="First frame of your video"></div>
+      <div class="row">
+        <button class="btn small" id="reset-btn">Redo clicks</button>
+        <button class="btn small primary" id="tab-btn" disabled>Make tab</button>
+      </div>
+    </section>
+
+    <!-- Step 3: result -->
+    <section class="panel hidden" id="step-result">
+      <h2>Your tab</h2>
+      <pre id="tab"></pre>
+      <div class="row"><button class="btn small" id="copy-btn">Copy tab</button></div>
+      <ol id="notes" class="moments"></ol>
+    </section>
+  </main>
 
   <script>
     let job = null;
-    let clicks = [];   // real video pixels: [[x, y], [x, y]]
+    let clicks = [];      // real video pixels: [[x, y], [x, y]]
+    let tabText = "";
 
     const $ = (id) => document.getElementById(id);
-    const status = (text) => { $("status").textContent = text; };
+    const status = (text, busy = false) => {
+      $("status").textContent = text;
+      $("spinner").classList.toggle("hidden", !busy);
+    };
+
+    // show the chosen file's name
+    $("video").onchange = () => {
+      const file = $("video").files[0];
+      $("file-name").textContent = file ? file.name : "";
+    };
 
     // ---- Step 1: upload the video ----
     $("upload-btn").onclick = async () => {
       const file = $("video").files[0];
-      if (!file) { status("Pick a video first."); return; }
+      if (!file) { status("Choose a video first."); return; }
 
-      status("Uploading and reading the video…");
+      status("Uploading the video…", true);
       $("upload-btn").disabled = true;
       const form = new FormData();
       form.append("video", file);
@@ -83,7 +235,8 @@
       resetClicks();
       $("step-click").classList.remove("hidden");
       $("step-result").classList.add("hidden");
-      status("Now click two spots on the guitar.");
+      status("");
+      $("step-click").scrollIntoView({ behavior: "smooth" });
     };
 
     // ---- Step 2: clicks ----
@@ -122,26 +275,47 @@
 
     // ---- Step 3: make the tab ----
     $("tab-btn").onclick = async () => {
-      status("Working… (this takes a little while)");
       $("tab-btn").disabled = true;
+      $("tab-btn").textContent = "Making tab…";
       const res = await fetch("/tab", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ job, nut: clicks[0], fret_12: clicks[1] }),
       });
       $("tab-btn").disabled = false;
-      if (!res.ok) { status("Something went wrong: " + await res.text()); return; }
+      $("tab-btn").textContent = "Make tab";
+      if (!res.ok) { $("click-help").textContent = "Couldn't make the tab: " + await res.text(); return; }
 
       const data = await res.json();
-      $("tab").textContent = data.tab.join("\n");
+      tabText = data.tab.join("\n");
+      // highlight fret numbers (the tab only contains letters, |, - and digits)
+      $("tab").innerHTML = tabText.replace(/(\d+)/g, '<span class="fret">$1</span>');
+
       $("notes").innerHTML = "";
       for (const n of data.notes) {
         const li = document.createElement("li");
-        li.textContent = `${n.time.toFixed(2)}s  ${n.note}  →  ${n.where}`;
+        if (!n.where.includes("string")) li.classList.add("chord");
+        for (const [cls, text] of [["played", n.note], ["where", n.where], ["time", n.time.toFixed(2) + " s"]]) {
+          const div = document.createElement("div");
+          div.className = cls;
+          div.textContent = text;
+          li.appendChild(div);
+        }
         $("notes").appendChild(li);
       }
       $("step-result").classList.remove("hidden");
-      status("Here's your tab.");
+      $("step-result").scrollIntoView({ behavior: "smooth" });
+    };
+
+    // copy the plain tab text
+    $("copy-btn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(tabText);
+        $("copy-btn").textContent = "Copied";
+        setTimeout(() => { $("copy-btn").textContent = "Copy tab"; }, 1500);
+      } catch {
+        $("copy-btn").textContent = "Select the tab to copy it";
+      }
     };
   </script>
 </body>

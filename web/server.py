@@ -59,6 +59,9 @@ class Clicks(BaseModel):
     nut: list[float]       # [x, y] in real video pixels
     fret_12: list[float]
 
+@app.get("/hero.jpg")
+def hero_image():
+    return FileResponse(Path(__file__).parent / "hero.jpg")
 
 @app.get("/")
 def home():
