@@ -1,4 +1,4 @@
-from scripts.audio_step_07_chords import transcribe_chord
+from scripts.audio_chord_settings import transcribe_chord
 from fretvision.theory.chord import name_chord
 
 

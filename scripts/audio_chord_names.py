@@ -5,7 +5,7 @@ from collections import Counter
 
 from fretvision.theory.note import Note
 from fretvision.theory.chord import CHORD_TYPES, pitch_name
-from scripts.audio_step_08_onset_groups import (
+from scripts.audio_chord_stretches import (
     raw_events, sounding, multi_stretches, STEP, MIN_DURATION)
 
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_video/mixed_01.wav"

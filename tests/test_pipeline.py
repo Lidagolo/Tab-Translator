@@ -1,6 +1,6 @@
 """End-to-end check: mixed_01 video -> the exact tab we know is right."""
 
-from scripts.vision_step_10_video_tab_tracked import video_to_tab
+from scripts.pipeline import video_to_tab
 
 VIDEO = "assets/test_video/mixed_01_clean.mov"
 AUDIO = "assets/test_video/mixed_01.wav"

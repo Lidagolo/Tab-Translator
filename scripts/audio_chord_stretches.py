@@ -3,8 +3,8 @@ from basic_pitch.inference import predict
 
 from fretvision.theory.note import Note
 from fretvision.theory.chord import name_chord
-from scripts.audio_step_04_transcribe import ONNX_MODEL_PATH
-from scripts.audio_step_07_chords import ONSET_THRESHOLD, FRAME_THRESHOLD
+from scripts.audio_transcribe import ONNX_MODEL_PATH
+from scripts.audio_chord_settings import ONSET_THRESHOLD, FRAME_THRESHOLD
 
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_audio/chord_E.wav"
 WINDOW_SEC = 0.08   # a note starting within this of a group's first note joins that group

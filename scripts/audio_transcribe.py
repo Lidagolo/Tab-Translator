@@ -6,7 +6,7 @@ Runs basic-pitch to detect note events, filters out likely ghost detections
 object from our theory layer.
 
 Run from the project root:
-    python scripts/audio_step_04_transcribe.py
+    python scripts/audio_transcribe.py
 """
 
 from pathlib import Path

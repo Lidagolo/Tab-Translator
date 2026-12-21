@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from fretvision.tab import render_tab, describe_position
-from scripts.vision_step_10_video_tab_tracked import first_frame, video_to_tab, tab_columns
+from scripts.pipeline import first_frame, video_to_tab, tab_columns
 
 UPLOADS = Path("outputs/uploads")
 UPLOADS.mkdir(parents=True, exist_ok=True)

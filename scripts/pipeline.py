@@ -8,13 +8,13 @@ from fretvision.theory.chord import pitch_name
 from fretvision.theory.chord_shapes import chord_voicing
 from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.tuning import STANDARD_GUITAR
-from scripts.audio_step_04_transcribe import transcribe
-from scripts.audio_step_08_onset_groups import raw_events, multi_stretches, STEP, MIN_DURATION
-from scripts.audio_step_09_name_chords import time_per_class, lowest_note, best_chord, KEEP_SHARE
-from scripts.vision_step_04_combine import find_fingertips, click_two_points, neck_box
-from scripts.vision_step_05_frames import SETTLE_SECONDS
-from scripts.vision_step_08_track_points import upright
-from scripts.vision_step_09_track_guitar import pick_features, MIN_POINTS
+from scripts.audio_transcribe import transcribe
+from scripts.audio_chord_stretches import raw_events, multi_stretches, STEP, MIN_DURATION
+from scripts.audio_chord_names import time_per_class, lowest_note, best_chord, KEEP_SHARE
+from scripts.video_hands import find_fingertips, click_two_points, neck_box
+from scripts.video_frames import SETTLE_SECONDS
+from scripts.video_rotation import upright
+from scripts.video_tracking import pick_features, MIN_POINTS
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"

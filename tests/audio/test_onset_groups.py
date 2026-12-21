@@ -1,4 +1,4 @@
-from scripts.audio_step_08_onset_groups import sounding, multi_stretches
+from scripts.audio_chord_stretches import sounding, multi_stretches
 
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 

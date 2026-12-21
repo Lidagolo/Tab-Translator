@@ -1,4 +1,4 @@
-from scripts.audio_step_04_transcribe import transcribe
+from scripts.audio_transcribe import transcribe
 
 MELODY_PATH = "assets/test_audio/melody_01.wav"
 

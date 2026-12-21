@@ -1,7 +1,7 @@
 from basic_pitch.inference import predict
 from fretvision.theory.note import Note
 from fretvision.theory.chord import name_chord
-from scripts.audio_step_04_transcribe import ONNX_MODEL_PATH
+from scripts.audio_transcribe import ONNX_MODEL_PATH
 
 # Chosen by experiment (see git history): found all notes of E and Em with the
 # correct 3rd. Defaults missed notes; melodia_trick=False made it worse.

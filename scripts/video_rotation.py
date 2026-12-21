@@ -1,8 +1,8 @@
 import cv2
 import numpy as np
 
-from scripts.vision_step_04_combine import click_two_points
-from scripts.vision_step_05_frames import VIDEO_PATH
+from scripts.video_hands import click_two_points
+from scripts.video_frames import VIDEO_PATH
 
 OUT_PATH = "outputs/track_two_points.mp4"
 

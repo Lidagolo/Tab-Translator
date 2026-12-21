@@ -1,5 +1,5 @@
 from fretvision.theory.note import Note
-from scripts.audio_step_09_name_chords import best_chord
+from scripts.audio_chord_names import best_chord
 
 
 def notes(*midis):

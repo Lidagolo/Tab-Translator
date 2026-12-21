@@ -1,7 +1,7 @@
 import os
 import cv2
 
-from scripts.audio_step_04_transcribe import transcribe
+from scripts.audio_transcribe import transcribe
 
 VIDEO_PATH = "assets/test_video/melody_01_clean.mov"
 AUDIO_PATH = "assets/test_video/melody_01.wav"

@@ -2,8 +2,8 @@ import sys
 import cv2
 import numpy as np
 
-from scripts.vision_step_04_combine import click_two_points
-from scripts.vision_step_08_track_points import upright
+from scripts.video_hands import click_two_points
+from scripts.video_rotation import upright
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 MODE = sys.argv[2] if len(sys.argv) > 2 else "both"      # "headstock" or "both"
