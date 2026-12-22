@@ -127,10 +127,19 @@ def label_of(item):
     return item["name"] or " + ".join(pitch_name(n) for n in item["play"])
 
 
-def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
+def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings=None):
     """Video + the two clicks (made on the first frame) -> one result per note or chord.
-    Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}."""
+    Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}.
+    Pass a list as `warnings` to get back problems worth telling the user about."""
     fretboard = Fretboard(STANDARD_GUITAR)
+    warned = set()
+
+    def warn(key, text):
+        """Note a problem once (the first time it happens)."""
+        if key not in warned:
+            warned.add(key)
+            if warnings is not None:
+                warnings.append(text)
 
     # 1. listen: what was played, and when
     items = listen(audio_path)
@@ -144,55 +153,72 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
 
     ok, frame = cap.read()
     frame = upright(frame, rotation)
+    height, width = frame.shape[:2]
     clicks = np.array([[nut], [fret_12]], dtype=np.float32)
 
     prev_gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    features = pick_features(prev_gray, nut, fret_12, "both")
-    original = features.copy()
     current = clicks                  # tracked nut + fret 12 for the current frame
+    tracking = True                   # False once the guitar is lost: keep the last position
+    try:
+        features = pick_features(prev_gray, nut, fret_12, "both")
+        original = features.copy()
+    except ValueError:                # no trackable points at all near the clicks
+        tracking = False
+        warn("no-points", "Couldn't find the guitar near your clicks, so it wasn't followed. "
+                          "Check that you clicked the nut and the 12th fret.")
 
     results = []
     previous = None
-    frame_no = 0
 
+    def place(frame, frame_items):
+        """Find the hand in this frame and choose string + fret for everything played here."""
+        nonlocal previous
+        tracked_nut, tracked_12 = current.reshape(-1, 2)
+        hand, box, tips = find_hand(frame, tracked_nut, tracked_12)
+
+        for item in frame_items:
+            if item["kind"] == "note":
+                positions = [choose_position(fretboard.positions_for(item["note"]), hand, previous)]
+            else:
+                shape = chord_voicing(item["name"], hand) if item["name"] else None
+                positions = shape or place_notes(item["play"], fretboard, hand, previous)
+
+            if positions:
+                previous = positions[0]
+            results.append({"time": item["start"], "kind": item["kind"], "label": label_of(item),
+                            "hand": hand, "positions": positions})
+
+        if debug_name:
+            save_debug(frame, box, current, tips,
+                       f"outputs/debug_{debug_name}_note_{len(results)}.png")
+
+    frame_no = 0
     while True:
         # 2. is anything played at this frame?
         if frame_no in items_at_frame:
-            tracked_nut, tracked_12 = current.reshape(-1, 2)
-            hand, box, tips = find_hand(frame, tracked_nut, tracked_12)
-
-            for item in items_at_frame[frame_no]:
-                if item["kind"] == "note":
-                    positions = [choose_position(fretboard.positions_for(item["note"]), hand, previous)]
-                else:
-                    shape = chord_voicing(item["name"], hand) if item["name"] else None
-                    positions = shape or place_notes(item["play"], fretboard, hand, previous)
-                label = label_of(item)
-
-                if positions:
-                    previous = positions[0]
-                results.append({"time": item["start"], "kind": item["kind"], "label": label,
-                                "hand": hand, "positions": positions})
-
-            if debug_name:
-                save_debug(frame, box, current, tips,
-                           f"outputs/debug_{debug_name}_note_{len(results)}.png")
+            place(frame, items_at_frame[frame_no])
 
         # 3. move on to the next frame and update the tracking
-        ok, frame = cap.read()
+        ok, next_frame = cap.read()
         if not ok:
             break
-        frame = upright(frame, rotation)
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        frame = upright(next_frame, rotation)
         frame_no += 1
+        seconds = frame_no / fps
+        if not tracking:
+            continue
 
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         new, status, _ = cv2.calcOpticalFlowPyrLK(prev_gray, gray, features, None,
                                                   winSize=(21, 21), maxLevel=3)
         keep = status.ravel() == 1
         features, original = new[keep], original[keep]
         if len(features) < MIN_POINTS:
-            print(f"frame {frame_no}: lost the guitar, stopping")
-            break
+            # don't stop: keep the last known position so the rest of the song still gets placed
+            tracking = False
+            warn("lost", f"Lost track of the guitar at {seconds:.1f} s (part of the guitar probably "
+                         f"left the frame or was covered). Notes after that may be on the wrong fret.")
+            continue
 
         motion, _ = cv2.estimateAffinePartial2D(original, features, method=cv2.RANSAC,
                                                 ransacReprojThreshold=3.0)
@@ -202,9 +228,20 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None):
                 current = cv2.transform(clicks, motion)
         prev_gray = gray
 
+        # are the nut and 12th fret still in the picture?
+        tracked_nut, tracked_12 = current.reshape(-1, 2)
+        if not (0 <= tracked_nut[0] < width and 0 <= tracked_nut[1] < height):
+            warn("nut", f"The nut end of the neck left the frame at {seconds:.1f} s. "
+                        f"Notes after that may be less accurate.")
+        if not (0 <= tracked_12[0] < width and 0 <= tracked_12[1] < height):
+            warn("fret12", f"The middle of the neck (12th fret) left the frame at {seconds:.1f} s. "
+                           f"Notes after that may be less accurate.")
+
+    # notes heard after the last video frame: use the last frame instead of dropping them
+    for late in sorted(k for k in items_at_frame if k > frame_no):
+        place(frame, items_at_frame[late])
+
     cap.release()
-    if len(results) != len(items):
-        print(f"Warning: heard {len(items)} notes/chords but only {len(results)} were placed")
     return results
 
 
