@@ -1,20 +1,20 @@
 import sys
-from basic_pitch.inference import predict
 
 from fretvision.theory.note import Note
 from fretvision.theory.chord import name_chord
-from scripts.audio_transcribe import ONNX_MODEL_PATH
+from scripts.audio_transcribe import listen_grid, grid_to_events
 from scripts.audio_chord_settings import ONSET_THRESHOLD, FRAME_THRESHOLD
 
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_audio/chord_E.wav"
 WINDOW_SEC = 0.08   # a note starting within this of a group's first note joins that group
 
 
-def raw_events(path):
-    """All notes basic-pitch hears (chord-path thresholds), sorted by start time."""
-    _, _, events = predict(path, model_or_model_path=str(ONNX_MODEL_PATH),
-                           onset_threshold=ONSET_THRESHOLD,
-                           frame_threshold=FRAME_THRESHOLD)
+def raw_events(path, grid=None):
+    """All notes basic-pitch hears (chord-path thresholds), sorted by start time.
+    Pass `grid` (from listen_grid) to reuse a model run instead of running it again."""
+    if grid is None:
+        grid = listen_grid(path)
+    events = grid_to_events(grid, ONSET_THRESHOLD, FRAME_THRESHOLD)
     notes = [{"note": Note(int(midi)), "start": start, "end": end,
         "duration": end - start, "velocity": velocity}
         for start, end, midi, velocity, _bends in events]

@@ -9,10 +9,12 @@ Run from the project root:
     python scripts/audio_transcribe.py
 """
 
+from functools import lru_cache
 from pathlib import Path
 
 import basic_pitch
-from basic_pitch.inference import predict
+from basic_pitch.inference import Model, run_inference
+from basic_pitch.note_creation import model_output_to_notes
 
 from fretvision.theory.note import Note
 
@@ -23,6 +25,39 @@ INPUT_PATH = "assets/test_audio/single_note_01.wav"
 # across TF versions; the TF SavedModel one hits version-mismatch bugs.
 BASIC_PITCH_DIR = Path(basic_pitch.__file__).parent
 ONNX_MODEL_PATH = BASIC_PITCH_DIR / "saved_models" / "icassp_2022" / "nmp.onnx"
+
+# basic-pitch's own default settings, used for single notes
+NORMAL_ONSET_THRESHOLD = 0.5
+NORMAL_FRAME_THRESHOLD = 0.3
+MIN_NOTE_FRAMES = 11   # basic-pitch's default shortest note: 11 grid columns (about 0.13 s)
+
+
+@lru_cache(maxsize=1)
+def _model():
+    """Load basic-pitch's model once and reuse it."""
+    return Model(str(ONNX_MODEL_PATH))
+
+
+def listen_grid(audio_path):
+    """The slow part: run basic-pitch's model once and return its note grid."""
+    return run_inference(audio_path, _model())
+
+
+def grid_to_events(grid, onset_threshold, frame_threshold):
+    """The fast part: cut the grid into note events using these thresholds.
+    Returns basic-pitch's events: (start, end, midi, velocity, pitch_bends)."""
+    _, events = model_output_to_notes(
+        grid,
+        onset_thresh=onset_threshold,
+        frame_thresh=frame_threshold,
+        min_note_len=MIN_NOTE_FRAMES,
+        min_freq=None,
+        max_freq=None,
+        multiple_pitch_bends=False,
+        melodia_trick=True,
+        midi_tempo=120,
+    )
+    return events
 
 # --- Filtering thresholds ---
 # Tune these based on your recordings. Right now they're gentle:
@@ -87,17 +122,17 @@ def _remove_harmonic_ghosts(events: list[dict]) -> list[dict]:
             kept.append(candidate)
     return kept
 
-def transcribe(audio_path: str) -> list[dict]:
+def transcribe(audio_path: str, grid=None) -> list[dict]:
     """Run basic-pitch, filter results, return a list of Note events.
+    Pass `grid` (from listen_grid) to reuse a model run instead of running it again.
 
     Each event is a dict with: note (Note), start (float), end (float),
     duration (float), velocity (float).
     """
     print(f"Transcribing {audio_path}...")
-    _, _, raw_events = predict(
-        audio_path,
-        model_or_model_path=str(ONNX_MODEL_PATH),
-    )
+    if grid is None:
+        grid = listen_grid(audio_path)
+    raw_events = grid_to_events(grid, NORMAL_ONSET_THRESHOLD, NORMAL_FRAME_THRESHOLD)
 
     kept = []
     dropped = []

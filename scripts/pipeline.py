@@ -8,7 +8,7 @@ from fretvision.theory.chord import pitch_name
 from fretvision.theory.chord_shapes import chord_voicing
 from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.tuning import STANDARD_GUITAR
-from scripts.audio_transcribe import transcribe
+from scripts.audio_transcribe import transcribe, listen_grid
 from scripts.audio_chord_stretches import raw_events, multi_stretches, STEP, MIN_DURATION
 from scripts.audio_chord_names import time_per_class, lowest_note, best_chord, KEEP_SHARE
 from scripts.video_hands import find_fingertips, click_two_points, neck_box
@@ -75,11 +75,11 @@ def strongest_note(events, name, start, end):
     return best["note"]
 
 
-def find_chords(audio_path):
+def find_chords(audio_path, grid=None):
     """Chord moments (steps 08 + 09): [{"start", "end", "name", "play"}].
     "name" is e.g. "Am", or None if the notes aren't a known chord.
     "play" is the notes to place one by one if there's no chord shape."""
-    events = raw_events(audio_path)
+    events = raw_events(audio_path, grid)
     chords = []
     for start, end, _ in multi_stretches(events):
         length = end - start + STEP
@@ -110,8 +110,9 @@ def listen(audio_path):
     """The audio half on its own: everything played, in time order.
     Each item: {"kind": "note", "start", "note"} or {"kind": "chord", "start", "end", "name", "play"}."""
     # chords first, then single notes that aren't part of a chord
-    chords = find_chords(audio_path)
-    singles = [e for e in transcribe(audio_path)
+    grid = listen_grid(audio_path)   # run basic-pitch's model once; both halves read this grid
+    chords = find_chords(audio_path, grid)
+    singles = [e for e in transcribe(audio_path, grid)
                if not any(c["start"] - CHORD_MARGIN <= e["start"] <= c["end"] for c in chords)]
 
     items = ([{"kind": "note", "start": e["start"], "note": e["note"]} for e in singles]
