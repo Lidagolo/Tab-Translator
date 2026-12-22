@@ -143,6 +143,8 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
 
     # 1. listen: what was played, and when
     items = listen(audio_path)
+    if not items:
+        warn("silent", "No notes were heard in this video. Check that it has sound and the guitar is loud enough.")
 
     cap, rotation = open_video(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS)

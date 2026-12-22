@@ -60,6 +60,8 @@ def sounding(events, t, min_duration=MIN_DURATION):
 
 def multi_stretches(events):
     """Find stretches where 2+ pitch classes ring together for at least MIN_MULTI s."""
+    if not events:
+        return []
     last_end = max(e["end"] for e in events)
     stretches = []   # each one: [start, end, set of classes]
     t = 0.0
