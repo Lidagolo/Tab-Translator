@@ -97,8 +97,10 @@ def tab(clicks: Clicks):
     nut = tuple(round(v) for v in clicks.nut)
     fret_12 = tuple(round(v) for v in clicks.fret_12)
 
-    results = video_to_tab(str(video_path), str(folder / "audio.wav"), nut, fret_12)
+    warnings = []
+    results = video_to_tab(str(video_path), str(folder / "audio.wav"), nut, fret_12, warnings=warnings)
     return {
+        "warnings": warnings,
         "tab": render_tab(tab_columns(results)),
         "notes": [{"time": round(r["time"], 2),
                    "note": r["label"],
