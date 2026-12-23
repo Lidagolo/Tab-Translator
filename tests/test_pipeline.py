@@ -25,3 +25,15 @@ def test_mixed_01_gives_the_known_tab():
     got = [(r["label"], r["positions"]) for r in results]
     assert got == EXPECTED
     
+
+
+def test_right_handed_setting_finds_the_hand_almost_always():
+    results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
+    guesses = [r["label"] for r in results if r["hand"] is None]
+    assert len(guesses) <= 1 
+
+
+def test_wrong_hand_setting_warns_about_guesses():
+    warnings = []
+    video_to_tab(VIDEO, AUDIO, NUT, FRET_12, warnings=warnings, left_handed=True)   # mixed_01 is right-handed
+    assert any("fretting hand wasn't found" in w for w in warnings)

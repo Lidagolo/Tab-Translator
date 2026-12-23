@@ -248,6 +248,12 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
         place(frame, items_at_frame[late])
 
     cap.release()
+
+    guesses = sum(1 for r in results if r["hand"] is None)
+    if guesses:
+        warn("no-hand", f"The fretting hand wasn't found for {guesses} of {len(results)} notes or chords, "
+                        f"so their frets are a best guess (marked ? in the list). If most are marked, "
+                        f"check the right/left-handed setting.")
     return results
 
 
