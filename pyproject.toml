@@ -18,7 +18,7 @@ dependencies = [
     "setuptools<81",          # resampy still imports pkg_resources, removed in 81
 
     # Vision
-    "mediapipe",
+    "mediapipe==1.1.0",
     "opencv-contrib-python<4.12",   # 4.12+ needs numpy 2
 
     # Web

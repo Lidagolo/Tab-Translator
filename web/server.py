@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from fretvision.tab import render_tab, describe_position
 from scripts.pipeline import first_frame, video_to_tab, tab_columns
 
-UPLOADS = Path("outputs/uploads")
+ROOT = Path(__file__).resolve().parent.parent   # the guitar-bass folder
+UPLOADS = ROOT / "outputs" / "uploads"
 UPLOADS.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI()

@@ -2,6 +2,7 @@ import math
 import cv2
 import numpy as np
 import mediapipe as mp
+from pathlib import Path
 from functools import lru_cache
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python import vision
@@ -12,7 +13,8 @@ from fretvision.theory.tuning import STANDARD_GUITAR
 from fretvision.tab import render_tab, describe_position
 from fretvision.fusion import hand_fret, choose_position, fret_position
 
-MODEL_PATH = "assets/models/hand_landmarker.task"
+ROOT = Path(__file__).resolve().parent.parent   # the guitar-bass folder
+MODEL_PATH = str(ROOT / "assets" / "models" / "hand_landmarker.task")
 IMAGE_PATH = "assets/test_images/guitar_s3f2_A3.jpg"
 NOTE = "A3"
 
