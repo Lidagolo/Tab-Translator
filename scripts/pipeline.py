@@ -42,11 +42,11 @@ def first_frame(video_path):
     return upright(frame, rotation)
 
 
-def find_hand(frame, nut, fret_12):
+def find_hand(frame, nut, fret_12, fretting_hand="Left"):
     """Which fret the fretting hand is at (or None), plus the box and fingertips used."""
     for t0, t1 in HAND_BOXES:
         box = neck_box(frame.shape, nut, fret_12, t0, t1)
-        tips = find_fingertips(frame, box)
+        tips = find_fingertips(frame, box, fretting_hand)
         if tips is not None:
             frets = {f: fret_position(p, nut, fret_12) for f, p in tips.items()}
             hand = hand_fret(frets)
@@ -128,11 +128,14 @@ def label_of(item):
     return item["name"] or " + ".join(pitch_name(n) for n in item["play"])
 
 
-def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings=None):
+def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings=None,
+                 left_handed=False):
     """Video + the two clicks (made on the first frame) -> one result per note or chord.
     Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}.
-    Pass a list as `warnings` to get back problems worth telling the user about."""
+    Pass a list as `warnings` to get back problems worth telling the user about.
+    left_handed=True looks for the player's right hand on the neck instead of the left."""
     fretboard = Fretboard(STANDARD_GUITAR)
+    fretting_hand = "Right" if left_handed else "Left"
     warned = set()
 
     def warn(key, text):
@@ -177,7 +180,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
         """Find the hand in this frame and choose string + fret for everything played here."""
         nonlocal previous
         tracked_nut, tracked_12 = current.reshape(-1, 2)
-        hand, box, tips = find_hand(frame, tracked_nut, tracked_12)
+        hand, box, tips = find_hand(frame, tracked_nut, tracked_12, fretting_hand)
 
         for item in frame_items:
             if item["kind"] == "note":

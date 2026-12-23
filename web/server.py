@@ -58,6 +58,7 @@ class Clicks(BaseModel):
     job: str
     nut: list[float]       # [x, y] in real video pixels
     fret_12: list[float]
+    left_handed: bool = False   # True: the fretting hand is the player's right hand
 
 @app.get("/hero.jpg")
 def hero_image():
@@ -98,7 +99,8 @@ def tab(clicks: Clicks):
     fret_12 = tuple(round(v) for v in clicks.fret_12)
 
     warnings = []
-    results = video_to_tab(str(video_path), str(folder / "audio.wav"), nut, fret_12, warnings=warnings)
+    results = video_to_tab(str(video_path), str(folder / "audio.wav"), nut, fret_12,
+                        warnings=warnings, left_handed=clicks.left_handed)
     return {
         "warnings": warnings,
         "tab": render_tab(tab_columns(results)),

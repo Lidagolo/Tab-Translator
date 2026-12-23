@@ -50,9 +50,10 @@ def neck_box(shape, nut, fret_12, t_start=-0.1, t_end=1.5):
     return x0, y0, x1, y1
 
 
-def find_fingertips(bgr, box=None):
+def find_fingertips(bgr, box=None, fretting_hand="Left"):
     """Return {finger: (x, y)} in full-image pixels for the fretting hand, or None.
-
+    fretting_hand: "Left" for a right-handed player, "Right" for a left-handed one.
+   
     box: (x0, y0, x1, y1) region to search. If not given, use the old fixed
     fractions (still used by the single-photo steps).
     """
@@ -68,7 +69,7 @@ def find_fingertips(bgr, box=None):
     result = _landmarker().detect(mp_image)
 
     for landmarks, handedness in zip(result.hand_landmarks, result.handedness):
-        if handedness[0].category_name == "Left":   # fretting hand (right-handed player)
+        if handedness[0].category_name == fretting_hand:
             return {
                 name: (int(x0 + landmarks[i].x * (x1 - x0)),
                        int(y0 + landmarks[i].y * (y1 - y0)))
