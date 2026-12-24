@@ -37,3 +37,57 @@ def test_wrong_hand_setting_warns_about_guesses():
     warnings = []
     video_to_tab(VIDEO, AUDIO, NUT, FRET_12, warnings=warnings, left_handed=True)   # mixed_01 is right-handed
     assert any("fretting hand wasn't found" in w for w in warnings)
+
+
+
+# --- which single notes belong to a chord's strum ---
+from fretvision.theory.note import Note
+from scripts.pipeline import part_of_chord
+
+A_CHORD = {"start": 1.70, "end": 4.60, "name": "A", "play": [Note(45), Note(52), Note(61)]}   # A2 E3 C#4
+
+
+def note(midi, start, end):
+    return {"note": Note(midi), "start": start, "end": end, "duration": end - start}
+
+
+def test_quick_first_string_before_the_chord_is_part_of_it():
+    assert part_of_chord(note(45, 1.38, 1.53), A_CHORD)        # A2, 0.32 s early, short
+
+
+def test_long_note_before_the_chord_is_its_own_note():
+    assert not part_of_chord(note(45, 1.38, 3.00), A_CHORD)    # A2 held: really played alone
+
+
+def test_quick_note_not_in_the_chord_is_its_own_note():
+    assert not part_of_chord(note(43, 1.38, 1.53), A_CHORD)    # G2 isn't in A
+
+
+
+def test_chord_note_heard_again_right_after_is_still_ringing():
+    assert part_of_chord(note(52, 4.70, 5.50), A_CHORD)        # E3, 0.1 s after the chord ends
+
+
+def test_chord_note_played_later_is_its_own_note():
+    assert not part_of_chord(note(52, 5.50, 6.50), A_CHORD)    # E3, almost a second later
+
+
+# --- a chord fading out is not a second chord ---
+from scripts.pipeline import is_fading
+
+EM = {"start": 1.10, "end": 3.20, "name": "Em", "play": [Note(52), Note(55), Note(59)]}   # E3 G3 B3
+
+
+def test_quieter_tail_with_only_the_chords_notes_is_fading():
+    tail = {"start": 3.80, "end": 4.30, "name": "Em", "play": [Note(40), Note(47), Note(55)]}   # E2 B2 G3
+    assert is_fading(tail, EM)
+
+
+def test_new_chord_right_after_is_not_fading():
+    am = {"start": 3.80, "end": 5.00, "name": "Am", "play": [Note(45), Note(52), Note(60)]}    # A2 E3 C4
+    assert not is_fading(am, EM)
+
+
+def test_same_chord_much_later_is_played_again():
+    again = {"start": 6.00, "end": 8.00, "name": "Em", "play": [Note(52), Note(55), Note(59)]}
+    assert not is_fading(again, EM)

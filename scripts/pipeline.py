@@ -24,6 +24,8 @@ HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]   # whole neck, lower half, 
 CHORD_MARGIN = 0.2   # a single note starting this soon before a chord is part of the strum
 BASS_LEAD = 0.4      # a quick hit of a chord note this soon before the chord is the strum's first string
 QUICK_HIT = 0.25     # "quick": basic-pitch splits that first string into a short piece + the rest
+RING_GAP = 0.2       # a chord note heard again this soon after the chord is it still ringing
+FADE_GAP = 0.8       # a later stretch this soon after, with only the chord's notes, is it fading
 
 def open_video(video_path):
     """Open the video without auto-rotation; return it plus its rotation."""
@@ -91,8 +93,22 @@ def find_chords(audio_path, grid=None):
         name, _extras = best_chord(bass_first)
         play = sorted((strongest_note(events, n, start, end) for n in kept),
                       key=lambda n: n.midi)
-        chords.append({"start": start, "end": end, "name": name, "play": play})
+        chord = {"start": start, "end": end, "name": name, "play": play}
+        if chords and is_fading(chord, chords[-1]):
+            chords[-1]["end"] = end      # same chord still ringing: make it longer, don't add it again
+        else:
+            chords.append(chord)
     return chords
+
+
+def classes(chord):
+    """The letter names in a chord, without octaves: {"E", "G", "B"}."""
+    return {pitch_name(n) for n in chord["play"]}
+
+
+def is_fading(chord, before):
+    """True if this stretch is just the chord before it fading out (only its notes, right after it)."""
+    return chord["start"] - before["end"] <= FADE_GAP and classes(chord) <= classes(before)
 
 
 def place_notes(notes, fretboard, hand, previous):
@@ -111,10 +127,12 @@ def part_of_chord(e, chord):
     """True if this single note is really part of the chord's strum, not its own note."""
     if chord["start"] - CHORD_MARGIN <= e["start"] <= chord["end"]:
         return True
+    in_chord = pitch_name(e["note"]) in classes(chord)
     # the first string of a strum is often heard as a short separate note a moment early
-    in_chord = pitch_name(e["note"]) in {pitch_name(n) for n in chord["play"]}
     early = chord["start"] - BASS_LEAD <= e["start"] < chord["start"]
-    return in_chord and early and e["duration"] <= QUICK_HIT
+    # a string can also be heard again just after the chord, as it rings on
+    ringing = chord["end"] < e["start"] <= chord["end"] + RING_GAP
+    return in_chord and ((early and e["duration"] <= QUICK_HIT) or ringing)
 
 
 def listen(audio_path):
