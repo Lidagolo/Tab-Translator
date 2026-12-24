@@ -22,7 +22,8 @@ AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
 HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]   # whole neck, lower half, upper half
 CHORD_MARGIN = 0.2   # a single note starting this soon before a chord is part of the strum
-
+BASS_LEAD = 0.4      # a quick hit of a chord note this soon before the chord is the strum's first string
+QUICK_HIT = 0.25     # "quick": basic-pitch splits that first string into a short piece + the rest
 
 def open_video(video_path):
     """Open the video without auto-rotation; return it plus its rotation."""
@@ -106,6 +107,16 @@ def place_notes(notes, fretboard, hand, previous):
     return placed
 
 
+def part_of_chord(e, chord):
+    """True if this single note is really part of the chord's strum, not its own note."""
+    if chord["start"] - CHORD_MARGIN <= e["start"] <= chord["end"]:
+        return True
+    # the first string of a strum is often heard as a short separate note a moment early
+    in_chord = pitch_name(e["note"]) in {pitch_name(n) for n in chord["play"]}
+    early = chord["start"] - BASS_LEAD <= e["start"] < chord["start"]
+    return in_chord and early and e["duration"] <= QUICK_HIT
+
+
 def listen(audio_path):
     """The audio half on its own: everything played, in time order.
     Each item: {"kind": "note", "start", "note"} or {"kind": "chord", "start", "end", "name", "play"}."""
@@ -113,8 +124,7 @@ def listen(audio_path):
     grid = listen_grid(audio_path)   # run basic-pitch's model once; both halves read this grid
     chords = find_chords(audio_path, grid)
     singles = [e for e in transcribe(audio_path, grid)
-               if not any(c["start"] - CHORD_MARGIN <= e["start"] <= c["end"] for c in chords)]
-
+               if not any(part_of_chord(e, c) for c in chords)]
     items = ([{"kind": "note", "start": e["start"], "note": e["note"]} for e in singles]
              + [{"kind": "chord", **c} for c in chords])
     items.sort(key=lambda i: i["start"])
