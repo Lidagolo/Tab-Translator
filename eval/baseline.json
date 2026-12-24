@@ -1,7 +1,7 @@
 {
-  "expected": 28,
-  "right": 26,
-  "extra": 7,
+  "expected": 38,
+  "right": 35,
+  "extra": 13,
   "crashes": 0,
   "placed": 7,
   "heard": 7

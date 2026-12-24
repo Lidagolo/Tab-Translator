@@ -23,6 +23,18 @@ AUDIO = {
     "assets/test_video/melody_01.wav": ["F#3", "A3", "E3", "G#3"],
     "assets/test_video/mixed_01.wav": ["E3", "A3", "E5", "E", "G3", "Am", "A + C#"],
     "assets/test_video/speed_01.wav": ["F#3", "A3", "E3", "G#3"],      # fast and quiet
+
+    # chord test set (one strum each, recorded 12/24)
+    "assets/test_chords/chord_A.wav": ["A"],
+    "assets/test_chords/chord_Am.wav": ["Am"],
+    "assets/test_chords/chord_Bm.wav": ["Bm"],
+    "assets/test_chords/chord_C.wav": ["C"],
+    "assets/test_chords/chord_D.wav": ["D"],
+    "assets/test_chords/chord_Dm.wav": ["Dm"],
+    "assets/test_chords/chord_E.wav": ["E"],
+    "assets/test_chords/chord_Em.wav": ["Em"],
+    "assets/test_chords/chord_F.wav": ["F"],
+    "assets/test_chords/chord_G.wav": ["G"],
 }
 
 VIDEO = {
