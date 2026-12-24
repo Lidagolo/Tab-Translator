@@ -27,7 +27,7 @@ AUDIO = {
     # chord test set (one strum each, recorded 12/24)
     "assets/test_chords/chord_A.wav": ["A"],
     "assets/test_chords/chord_Am.wav": ["Am"],
-    "assets/test_chords/chord_Bm.wav": ["Bm"],
+    "assets/test_chords/chord_B.wav": ["B"],
     "assets/test_chords/chord_C.wav": ["C"],
     "assets/test_chords/chord_D.wav": ["D"],
     "assets/test_chords/chord_Dm.wav": ["Dm"],
