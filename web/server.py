@@ -107,7 +107,7 @@ def tab(clicks: Clicks):
         "tab": render_tab(tab_columns(results)),
         "notes": [{"time": round(r["time"], 2),
                    "note": r["label"],
-                   "guess": r["hand"] is None, # no hand found
+                   "guess": r["guess"],
                    "where": (describe_position(r["positions"][0]) if r["kind"] == "note"
                              else shape_text(r["positions"]))}
                   for r in results if r["positions"]],

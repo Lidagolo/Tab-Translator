@@ -91,3 +91,8 @@ def test_new_chord_right_after_is_not_fading():
 def test_same_chord_much_later_is_played_again():
     again = {"start": 6.00, "end": 8.00, "name": "Em", "play": [Note(52), Note(55), Note(59)]}
     assert not is_fading(again, EM)
+
+
+def test_open_string_without_a_hand_is_not_a_guess():
+    results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
+    assert not any(r["guess"] for r in results) 

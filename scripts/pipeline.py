@@ -219,8 +219,10 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
 
             if positions:
                 previous = positions[0]
+            open_string = item["kind"] == "note" and positions and positions[0][1] == 0
             results.append({"time": item["start"], "kind": item["kind"], "label": label_of(item),
-                            "hand": hand, "positions": positions})
+                            "hand": hand, "positions": positions,
+                            "guess": hand is None and not open_string})   # an open string needs no hand
 
         if debug_name:
             save_debug(frame, box, current, tips,
@@ -277,7 +279,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
 
     cap.release()
 
-    guesses = sum(1 for r in results if r["hand"] is None)
+    guesses = sum(1 for r in results if r["guess"])
     if guesses:
         warn("no-hand", f"The fretting hand wasn't found for {guesses} of {len(results)} notes or chords, "
                         f"so their frets are a best guess (marked ? in the list). If most are marked, "
