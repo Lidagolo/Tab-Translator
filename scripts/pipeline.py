@@ -12,15 +12,14 @@ from scripts.audio_transcribe import transcribe, listen_grid
 from scripts.audio_chord_stretches import raw_events, multi_stretches, STEP, MIN_DURATION
 from scripts.audio_chord_names import time_per_class, lowest_note, best_chord, KEEP_SHARE
 from scripts.video_hands import find_fingertips, click_two_points, neck_box
-from scripts.video_frames import SETTLE_SECONDS
-from scripts.video_rotation import upright
-from scripts.video_tracking import pick_features, MIN_POINTS
+from scripts.video_tracking import pick_features, upright, MIN_POINTS
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
 HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]   # whole neck, lower half, upper half
+SETTLE_SECONDS = 0.2   # look at the frame a bit after the note starts, once the fingers have landed
 CHORD_MARGIN = 0.2   # a single note starting this soon before a chord is part of the strum
 BASS_LEAD = 0.4      # a quick hit of a chord note this soon before the chord is the strum's first string
 QUICK_HIT = 0.25     # "quick": basic-pitch splits that first string into a short piece + the rest

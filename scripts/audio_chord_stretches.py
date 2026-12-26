@@ -2,8 +2,7 @@ import sys
 
 from fretvision.theory.note import Note
 from fretvision.theory.chord import name_chord
-from scripts.audio_transcribe import listen_grid, grid_to_events
-from scripts.audio_chord_settings import ONSET_THRESHOLD, FRAME_THRESHOLD
+from scripts.audio_transcribe import listen_grid, grid_to_events, CHORD_ONSET_THRESHOLD, CHORD_FRAME_THRESHOLD
 
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_audio/chord_E.wav"
 WINDOW_SEC = 0.08   # a note starting within this of a group's first note joins that group
@@ -14,7 +13,7 @@ def raw_events(path, grid=None):
     Pass `grid` (from listen_grid) to reuse a model run instead of running it again."""
     if grid is None:
         grid = listen_grid(path)
-    events = grid_to_events(grid, ONSET_THRESHOLD, FRAME_THRESHOLD)
+    events = grid_to_events(grid, CHORD_ONSET_THRESHOLD, CHORD_FRAME_THRESHOLD)
     notes = [{"note": Note(int(midi)), "start": start, "end": end,
         "duration": end - start, "velocity": velocity}
         for start, end, midi, velocity, _bends in events]

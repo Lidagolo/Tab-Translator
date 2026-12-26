@@ -3,12 +3,22 @@ import cv2
 import numpy as np
 
 from scripts.video_hands import click_two_points
-from scripts.video_rotation import upright
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 MODE = sys.argv[2] if len(sys.argv) > 2 else "both"      # "headstock" or "both"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 OUT_PATH = f"outputs/track_guitar_{NAME}_{MODE}.mp4"
+
+def upright(frame, rotation):
+    """Turn a frame the right way up, using the rotation the phone saved in the video file."""
+    if abs(rotation) == 180:
+        return cv2.rotate(frame, cv2.ROTATE_180)
+    if rotation in (90, -270):
+        return cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
+    if rotation in (-90, 270):
+        return cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    return frame
+
 MIN_POINTS = 8   # below this, don't trust the motion estimate
 
 

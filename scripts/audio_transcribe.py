@@ -20,7 +20,7 @@ from fretvision.theory.note import Note
 
 INPUT_PATH = "assets/test_audio/single_note_01.wav"
 
-# --- Model path ---
+# Model path 
 # basic-pitch ships several model formats. The ONNX one loads reliably
 # across TF versions; the TF SavedModel one hits version-mismatch bugs.
 BASIC_PITCH_DIR = Path(basic_pitch.__file__).parent
@@ -31,6 +31,10 @@ NORMAL_ONSET_THRESHOLD = 0.5
 NORMAL_FRAME_THRESHOLD = 0.3
 MIN_NOTE_FRAMES = 11   # basic-pitch's default shortest note: 11 grid columns (about 0.13 s)
 
+# more sensitive settings, used for chords: these found every note of E and Em with the
+# right third, where the normal ones missed some
+CHORD_ONSET_THRESHOLD = 0.3
+CHORD_FRAME_THRESHOLD = 0.2
 
 @lru_cache(maxsize=1)
 def _model():
