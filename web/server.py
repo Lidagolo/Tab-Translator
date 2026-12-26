@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
@@ -19,7 +20,16 @@ ROOT = Path(__file__).resolve().parent.parent   # the guitar-bass folder
 UPLOADS = ROOT / "outputs" / "uploads"
 UPLOADS.mkdir(parents=True, exist_ok=True)
 
+KEEP_UPLOADS_HOURS = 1   # delete old uploads after amount of time
 app = FastAPI()
+
+
+def delete_old_uploads(max_age_hours=KEEP_UPLOADS_HOURS):
+    """Delete upload folders older than max_age_hours, so people's videos aren't kept forever."""
+    cutoff = time.time() - max_age_hours * 3600
+    for folder in UPLOADS.iterdir():
+        if folder.is_dir() and folder.stat().st_mtime < cutoff:
+            shutil.rmtree(folder)
 
 
 def extract_audio(video_path, wav_path):
@@ -72,6 +82,7 @@ def home():
 @app.post("/upload")
 async def upload(video: UploadFile = File(...)):
     """Save the video, pull out its audio, save its first frame. Returns a job id."""
+    delete_old_uploads()
     job = uuid.uuid4().hex[:8]
     folder = UPLOADS / job
     folder.mkdir()
