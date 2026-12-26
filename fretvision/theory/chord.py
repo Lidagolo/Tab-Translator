@@ -34,7 +34,7 @@ def find_chord(notes):
 
 
 def name_chord(notes):
-    """E.g. [C3, E3, G3] -> 'C major'. Returns None if not a known chord."""
+    """E.g. [C3, E3, G3] -> 'C'. Returns None if not a known chord."""
     found = find_chord(notes)
     if found is None:
         return None

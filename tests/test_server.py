@@ -1,5 +1,4 @@
 import os
-import subprocess
 import time
 import numpy as np
 import soundfile as sf
@@ -27,3 +26,17 @@ def test_quiet_tone_gets_warning(tmp_path):
 def test_real_recordings():
     assert quiet_warning("assets/test_video/mixed_01.wav") is None
     assert quiet_warning("assets/test_video/speed_01.wav") is not None
+
+
+def test_old_uploads_are_deleted_and_new_ones_kept():
+    old, new = UPLOADS / "testold1", UPLOADS / "testnew1"
+    old.mkdir(exist_ok=True)
+    new.mkdir(exist_ok=True)
+    two_hours_ago = time.time() - 2 * 3600
+    os.utime(old, (two_hours_ago, two_hours_ago))   # pretend it was uploaded 2 hours ago
+
+    delete_old_uploads(max_age_hours=1)
+
+    assert not old.exists()
+    assert new.exists()
+    new.rmdir()

@@ -1,6 +1,9 @@
-"""End-to-end check: mixed_01 video -> the exact tab we know is right."""
+"""End-to-end check on mixed_01, plus the rules for which notes belong to a chord."""
 
-from scripts.pipeline import video_to_tab
+import pytest
+
+from fretvision.theory.note import Note
+from scripts.pipeline import is_fading, part_of_chord, video_to_tab
 
 VIDEO = "assets/test_video/mixed_01_clean.mov"
 AUDIO = "assets/test_video/mixed_01.wav"
@@ -20,17 +23,26 @@ EXPECTED = [
 ]
 
 
-def test_mixed_01_gives_the_known_tab():
-    results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
+@pytest.fixture(scope="module")
+def results():
+    """Run the whole video once and share the result with every test that needs it."""
+    return video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
+
+
+# the whole pipeline on mixed_01
+
+def test_mixed_01_gives_the_known_tab(results):
     got = [(r["label"], r["positions"]) for r in results]
     assert got == EXPECTED
 
 
-
-def test_right_handed_setting_finds_the_hand_almost_always():
-    results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
+def test_right_handed_setting_finds_the_hand_almost_always(results):
     guesses = [r["label"] for r in results if r["hand"] is None]
-    assert len(guesses) <= 1
+    assert len(guesses) <= 1    # the open G3: fingers are off the neck
+
+
+def test_open_string_without_a_hand_is_not_a_guess(results):
+    assert not any(r["guess"] for r in results)    # G3 may have no hand, but it's an open string
 
 
 def test_wrong_hand_setting_warns_about_guesses():
@@ -39,10 +51,7 @@ def test_wrong_hand_setting_warns_about_guesses():
     assert any("fretting hand wasn't found" in w for w in warnings)
 
 
-
-# --- which single notes belong to a chord's strum ---
-from fretvision.theory.note import Note
-from scripts.pipeline import part_of_chord
+# which single notes belong to a chord's strum
 
 A_CHORD = {"start": 1.70, "end": 4.60, "name": "A", "play": [Note(45), Note(52), Note(61)]}   # A2 E3 C#4
 
@@ -63,7 +72,6 @@ def test_quick_note_not_in_the_chord_is_its_own_note():
     assert not part_of_chord(note(43, 1.38, 1.53), A_CHORD)    # G2 isn't in A
 
 
-
 def test_chord_note_heard_again_right_after_is_still_ringing():
     assert part_of_chord(note(52, 4.70, 5.50), A_CHORD)        # E3, 0.1 s after the chord ends
 
@@ -72,9 +80,7 @@ def test_chord_note_played_later_is_its_own_note():
     assert not part_of_chord(note(52, 5.50, 6.50), A_CHORD)    # E3, almost a second later
 
 
-# --- a chord fading out is not a second chord ---
-from scripts.pipeline import is_fading
-
+# a chord fading out is not a second chord
 EM = {"start": 1.10, "end": 3.20, "name": "Em", "play": [Note(52), Note(55), Note(59)]}   # E3 G3 B3
 
 
@@ -91,8 +97,3 @@ def test_new_chord_right_after_is_not_fading():
 def test_same_chord_much_later_is_played_again():
     again = {"start": 6.00, "end": 8.00, "name": "Em", "play": [Note(52), Note(55), Note(59)]}
     assert not is_fading(again, EM)
-
-
-def test_open_string_without_a_hand_is_not_a_guess():
-    results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
-    assert not any(r["guess"] for r in results)
