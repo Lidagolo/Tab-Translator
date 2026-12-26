@@ -1,9 +1,9 @@
 """
-Step 4: Transcribe audio into Note events using basic-pitch.
+Turn a recording into notes using basic-pitch.
 
 Runs basic-pitch to detect note events, filters out likely ghost detections
 (too quiet or too short), and converts each surviving event into a Note
-object from our theory layer.
+object (from fretvision/theory).
 
 Run from the project root:
     python scripts/audio_transcribe.py
@@ -71,7 +71,7 @@ MIN_VELOCITY = 0.40
 MIN_DURATION_SEC = 0.12 
 
 # Semitone intervals we treat as harmonic overtones of a fundamental (2nd-8th harmonics).
-# Chords now go through steps 08/09, so this only has to protect single notes.
+# Chords are handled in audio_chord_stretches and audio_chord_names, so this only protects single notes.
 HARMONIC_INTERVALS = [12, 19, 24, 28, 31, 34, 36]
 
 # A candidate is only filtered as a ghost if its velocity is at most

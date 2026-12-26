@@ -1,4 +1,4 @@
-"""FretVision web server: upload a video, click two points, get a tab."""
+"""Tab Translator web server: upload a video, click two points, get a tab."""
 
 import subprocess
 import uuid

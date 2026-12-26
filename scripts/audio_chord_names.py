@@ -1,4 +1,4 @@
-"""Step 09: put a chord name on each 'several notes together' stretch."""
+"""Put a chord name on each 'several notes together' stretch."""
 
 import sys
 from collections import Counter

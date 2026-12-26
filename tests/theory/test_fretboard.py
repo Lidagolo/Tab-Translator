@@ -2,7 +2,7 @@ from fretvision.theory.fretboard import Fretboard
 from fretvision.theory.note import Note
 from fretvision.theory.tuning import STANDARD_GUITAR
 
-FB = Fretboard(STANDARD_GUITAR)   # ← standard tuning, 24 frets: copy from step 06
+FB = Fretboard(STANDARD_GUITAR)   # standard tuning, 24 frets
 
 
 def positions(name):

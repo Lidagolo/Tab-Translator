@@ -79,7 +79,7 @@ def strongest_note(events, name, start, end):
 
 
 def find_chords(audio_path, grid=None):
-    """Chord moments (steps 08 + 09): [{"start", "end", "name", "play"}].
+    """Chord moments: [{"start", "end", "name", "play"}].
     "name" is e.g. "Am", or None if the notes aren't a known chord.
     "play" is the notes to place one by one if there's no chord shape."""
     events = raw_events(audio_path, grid)
