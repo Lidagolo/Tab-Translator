@@ -1,12 +1,13 @@
 """Tab Translator web server: upload a video, click two points, get a tab."""
 
+import shutil
 import subprocess
 import uuid
 from pathlib import Path
-import librosa
-import numpy as np
 
 import cv2
+import librosa
+import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -61,9 +62,6 @@ class Clicks(BaseModel):
     fret_12: list[float]
     left_handed: bool = False   # True: the fretting hand is the player's right hand
 
-@app.get("/hero.jpg")
-def hero_image():
-    return FileResponse(Path(__file__).parent / "hero.jpg")
 
 @app.get("/")
 def home():
@@ -80,8 +78,18 @@ async def upload(video: UploadFile = File(...)):
     video_path = folder / ("video" + (Path(video.filename).suffix or ".mov"))
     video_path.write_bytes(await video.read())
 
-    extract_audio(video_path, folder / "audio.wav")
-    cv2.imwrite(str(folder / "first.jpg"), first_frame(str(video_path)))
+    try:
+        frame = first_frame(str(video_path))
+    except ValueError:                       # no picture: not a video file
+        shutil.rmtree(folder)
+        raise HTTPException(400, "Couldn't read this file as a video. Try a .mov or .mp4 from your phone.")
+    try:
+        extract_audio(video_path, folder / "audio.wav")
+    except subprocess.CalledProcessError:    # ffmpeg found no sound to pull out
+        shutil.rmtree(folder)
+        raise HTTPException(400, "This video has no sound. Tab Translator needs the audio to hear the notes.")
+
+    cv2.imwrite(str(folder / "first.jpg"), frame)
     return {"job": job, "warning": quiet_warning(folder / "audio.wav")}
 
 
