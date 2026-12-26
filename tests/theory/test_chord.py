@@ -1,4 +1,3 @@
-from fretvision.theory.chord import name_chord
 from fretvision.theory.note import Note
 from fretvision.theory.chord import name_chord, explain_chord
 

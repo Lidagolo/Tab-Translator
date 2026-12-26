@@ -1,12 +1,9 @@
 import sys
 
 from fretvision.theory.note import Note
-from fretvision.theory.chord import name_chord
 from scripts.audio_transcribe import listen_grid, grid_to_events, CHORD_ONSET_THRESHOLD, CHORD_FRAME_THRESHOLD
 
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_audio/chord_E.wav"
-WINDOW_SEC = 0.08   # a note starting within this of a group's first note joins that group
-
 
 def raw_events(path, grid=None):
     """All notes basic-pitch hears (chord-path thresholds), sorted by start time.
@@ -20,24 +17,12 @@ def raw_events(path, grid=None):
     return sorted(notes, key=lambda e: e["start"])
 
 
-def group_by_onset(events, window=WINDOW_SEC):
-    """Split time-sorted events into groups of notes that start together."""
-    groups = []
-    for e in events:
-        if groups and e["start"] - groups[-1][0]["start"] <= window:
-            groups[-1].append(e)          # close to this group's first note: join it
-        else:
-            groups.append([e])            # too far: start a new group
-    return groups
-
 MIN_DURATION = 0.15   # notes shorter than this are ignored (guess: junk is short)
 HARMONICS = {12, 19, 24, 28, 31, 34, 36}   # 2nd-8th harmonics, in semitones above the note played
 STEP = 0.1            # look at what's sounding every 0.1 s
 REL_FLOOR = 0.4   # ignore notes quieter than 40% of the loudest note ringing at that moment
 MIN_MULTI = 0.3   # 2+ classes for at least this long = several notes played together
 MAX_GAP = 0.2   # a dip this short doesn't split a stretch in two
-MIN_VELOCITY = 0.33   # absolute floor: anything quieter is background noise, even in silence
-
 
 def sounding(events, t, min_duration=MIN_DURATION):
     """Pitch-class names ringing at time t, ignoring short, faint, and harmonic notes."""

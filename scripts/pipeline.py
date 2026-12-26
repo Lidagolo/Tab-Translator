@@ -18,13 +18,14 @@ NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
-HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)]   # whole neck, lower half, upper half
-SETTLE_SECONDS = 0.2   # look at the frame a bit after the note starts, once the fingers have landed
-CHORD_MARGIN = 0.2   # a single note starting this soon before a chord is part of the strum
-BASS_LEAD = 0.4      # a quick hit of a chord note this soon before the chord is the strum's first string
-QUICK_HIT = 0.25     # "quick": basic-pitch splits that first string into a short piece + the rest
-RING_GAP = 0.2       # a chord note heard again this soon after the chord is it still ringing
-FADE_GAP = 0.8       # a later stretch this soon after, with only the chord's notes, is it fading
+HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)] # whole neck, lower half, upper half
+SETTLE_SECONDS = 0.2 # allow for time fingers to land
+# chord things
+CHORD_MARGIN = 0.2 # margin of inclusion
+BASS_LEAD = 0.4 # root note part of chord (even played before)
+QUICK_HIT = 0.25 # "quick": basic-pitch splits that first string into a short piece + the rest
+RING_GAP = 0.2 # allow time for notes in chord to ring
+FADE_GAP = 0.8 # time for chord strech to fade
 
 def open_video(video_path):
     """Open the video without auto-rotation; return it plus its rotation."""

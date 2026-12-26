@@ -1,22 +1,14 @@
-import math
-import cv2
-import numpy as np
-import mediapipe as mp
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
+
+import cv2
+import mediapipe as mp
+import numpy as np
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python import vision
 
-from fretvision.theory.fretboard import Fretboard
-from fretvision.theory.note import Note
-from fretvision.theory.tuning import STANDARD_GUITAR
-from fretvision.tab import render_tab, describe_position
-from fretvision.fusion import hand_fret, choose_position, fret_position
-
 ROOT = Path(__file__).resolve().parent.parent   # the guitar-bass folder
 MODEL_PATH = str(ROOT / "assets" / "models" / "hand_landmarker.task")
-IMAGE_PATH = "assets/test_images/guitar_s3f2_A3.jpg"
-NOTE = "A3"
 
 FINGERTIPS = {4: "thumb", 8: "index", 12: "middle", 16: "ring", 20: "pinky"}
 
@@ -52,16 +44,12 @@ def neck_box(shape, nut, fret_12, t_start=-0.1, t_end=1.5):
     return x0, y0, x1, y1
 
 
-def find_fingertips(bgr, box=None, fretting_hand="Left"):
-    """Return {finger: (x, y)} in full-image pixels for the fretting hand, or None.
-    fretting_hand: "Left" for a right-handed player, "Right" for a left-handed one.
-   
-    box: (x0, y0, x1, y1) region to search. If not given, use the old fixed
-    fractions (still used by the single-photo steps).
+def find_fingertips(bgr, box, fretting_hand="Left"):
+    """return {finger: (x,y)} in full image pixels for fret hand or none
+    
+    box: (x0, y0, x1, y1), the part of the image to search.
+    fretting_hand = "Left" for player who frets with left, "Right" or other
     """
-    h, w = bgr.shape[:2]
-    if box is None:
-        box = (int(0.35 * w), int(0.10 * h), int(0.85 * w), int(0.80 * h))
     x0, y0, x1, y1 = box
 
     crop = bgr[y0:y1, x0:x1]

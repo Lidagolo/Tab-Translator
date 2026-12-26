@@ -1,8 +1,5 @@
 import pytest
-from fretvision.fusion import hand_fret, choose_position, fret_position
-from fretvision.fusion import hand_fret, choose_position
 from fretvision.fusion import hand_fret, choose_position, fret_position, string_position
-
 
 # Audio's candidates for F#3: (string, fret)
 F_SHARP_3 = [(0, 14), (1, 9), (2, 4)]
