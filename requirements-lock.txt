@@ -16,7 +16,6 @@ decorator==5.3.1
 fastapi==0.165.0
 flatbuffers==25.12.19
 fonttools==4.64.0
--e git+https://github.com/Lidagolo/fretvision@23a9cab988c374026d99c65d60a33498e3195c04#egg=fretvision
 gast==0.7.0
 google-pasta==0.2.0
 grpcio==1.83.1
@@ -26,7 +25,6 @@ idna==3.19
 importlib_resources==7.1.0
 iniconfig==2.3.0
 joblib==1.6.0
-keras==3.15.1
 kiwisolver==1.5.1
 lazy-loader==0.5
 libclang==18.1.1
@@ -77,10 +75,6 @@ sounddevice==0.5.6
 soundfile==0.14.0
 soxr==1.1.0
 starlette==1.10.0
-tensorboard==2.16.2
-tensorboard-data-server==0.7.2
-tensorflow==2.16.2
-tensorflow-macos==2.16.2
 termcolor==3.3.0
 threadpoolctl==3.6.0
 typing-inspection==0.4.5

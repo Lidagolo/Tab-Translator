@@ -17,14 +17,13 @@ You need Python 3.12 and [ffmpeg](https://ffmpeg.org/) (`brew install ffmpeg` on
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-lock.txt
-pip install basic-pitch==0.4.0 --no-deps
+pip install --no-deps -r requirements-lock.txt
 uvicorn web.server:app
 ```
  
 Then open http://127.0.0.1:8000, upload a video, click the nut and the 12th fret, and press **Make tab**.
  
-(basic-pitch is installed separately with `--no-deps` because it asks for an old version of TensorFlow that doesn't work on Python 3.12. The app uses basic-pitch's ONNX model instead, so TensorFlow isn't needed.)
+(`--no-deps` means "install exactly these versions and nothing else." It's needed because basic-pitch asks for an old version of TensorFlow that doesn't work on Python 3.12. The app uses basic-pitch's ONNX model instead, so TensorFlow isn't needed, and every package the app does need is already in the list.)
  
 ## Recording tips
  
