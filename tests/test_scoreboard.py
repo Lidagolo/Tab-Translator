@@ -13,4 +13,3 @@ def test_score_is_not_worse_than_baseline():
     assert now["extra"] <= baseline["extra"], f"more extra notes/chords: {now} vs {baseline}"
     assert now["crashes"] <= baseline["crashes"], f"more crashes: {now} vs {baseline}"
     assert now["placed"] >= baseline["placed"], f"fewer placed on the right string+fret: {now} vs {baseline}"
-    

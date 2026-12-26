@@ -46,7 +46,7 @@ def neck_box(shape, nut, fret_12, t_start=-0.1, t_end=1.5):
 
 def find_fingertips(bgr, box, fretting_hand="Left"):
     """return {finger: (x,y)} in full image pixels for fret hand or none
-    
+
     box: (x0, y0, x1, y1), the part of the image to search.
     fretting_hand = "Left" for player who frets with left, "Right" or other
     """
@@ -116,4 +116,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

@@ -89,4 +89,3 @@ def test_bass_has_four_strings():
     # bass spacing: 0.07 at the nut -> 7 px, so the highest string (G, index 3) is at -3.5
     assert string_position((0, -3.5), NUT, FRET_12,
                            num_strings=4, spread=(0.07, 0.13)) == pytest.approx(3)
-    

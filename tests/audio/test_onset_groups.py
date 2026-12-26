@@ -54,4 +54,3 @@ def test_long_gap_splits_stretch():
     events = [ev(40, 0.0, 3.0), ev(47, 0.0, 1.0), ev(47, 1.5, 2.5)]   # B gone 0.5 s
     assert len(multi_stretches(events)) == 2
 
-    

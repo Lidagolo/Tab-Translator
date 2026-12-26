@@ -39,7 +39,7 @@ for _semi, (_full, _short) in _INTERVAL_NAMES.items():
 
 class Interval:
     """ An imutabel directed distace between pitches (measured in semitones)"""
-    
+
     def __init__(self, semitones: int):
         if not isinstance(semitones, int):
             raise TypeError(f"semitone must be an int and I got {type(semitones).__name__}")
@@ -51,7 +51,7 @@ class Interval:
     def semitones(self) -> int:
         """ positive = up and negative = down"""
         return self._semitones
-    
+
     # --- contsurctors ---
 
     @classmethod
@@ -59,19 +59,19 @@ class Interval:
         """ get the interval from name"""
         if not name:
             raise ValueError("interval name can't be empty")
-        
+
         if name.startswith("-"):
             sign = -1
             body = name[1:]
         else:
             sign = 1
             body = name
-        
+
         if body not in _NAME_TO_SEMITONES:
             raise ValueError(f"unknown interval: {name}")
-        
+
         return cls(sign * _NAME_TO_SEMITONES[body])
-    
+
     # --- rendering ---
 
     def name(self, short: bool = False) -> str:
@@ -81,12 +81,12 @@ class Interval:
         if magnitude not in _INTERVAL_NAMES:
             sign = "-" if self.semitones < 0 else ""
             return f"{sign}{magnitude} semitones"
-        
+
         full, short_name = _INTERVAL_NAMES[magnitude]
         base = short_name if short else full
         start = "-" if self.semitones < 0 else ""
         return f"{start}{base}"
-    
+
     # ---- Arithmetic ----
 
     def __add__(self, other: object) -> Interval:
@@ -120,7 +120,7 @@ class Interval:
     def __repr__(self) -> str:
         """Developer-facing representation."""
         return f"Interval({self._semitones})"
-    
+
 # --- named constants (for easines) ---
 Interval.PERFECT_UNISON = Interval(0)
 Interval.MINOR_SECOND = Interval(1)

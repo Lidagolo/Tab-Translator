@@ -20,7 +20,7 @@ from fretvision.theory.note import Note
 
 INPUT_PATH = "assets/test_audio/single_note_01.wav"
 
-# Model path 
+# Model path
 # basic-pitch ships several model formats. The ONNX one loads reliably
 # across TF versions; the TF SavedModel one hits version-mismatch bugs.
 BASIC_PITCH_DIR = Path(basic_pitch.__file__).parent
@@ -68,7 +68,7 @@ def grid_to_events(grid, onset_threshold, frame_threshold):
 #   - Drop anything with velocity below MIN_VELOCITY (likely ghost / noise)
 #   - Drop anything shorter than MIN_DURATION_SEC (likely spurious spike)
 MIN_VELOCITY = 0.40
-MIN_DURATION_SEC = 0.12 
+MIN_DURATION_SEC = 0.12
 
 # Semitone intervals we treat as harmonic overtones of a fundamental (2nd-8th harmonics).
 # Chords are handled in audio_chord_stretches and audio_chord_names, so this only protects single notes.

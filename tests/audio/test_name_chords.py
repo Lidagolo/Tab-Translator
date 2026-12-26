@@ -36,4 +36,3 @@ def test_bigger_chord_wins():
 def test_double_stop_that_is_not_a_chord():
     name, extras = best_chord(notes(57, 61))              # A3 C#4 (a third)
     assert name is None
-    

@@ -50,22 +50,22 @@ class Note:
     These use @property so callers write 'note.midi' w/o parenthesis
     Read-only accessors
     """
-    
+
     @property
     def midi(self) -> int:
         """ The midi number 0-127 """
         return self._midi
-    
+
     @property
     def pitch_class(self) -> int:
         """Pitch class 0-11, where 0 is C and so on. Ignoring octave"""
         return self._midi % 12
-    
+
     @property
     def octave(self) -> int:
         """Middle C (midi 60) is octave 4. Midi 0 is c-1, 12 is c0"""
         return self._midi // 12 - 1
-    
+
 
     # --- constructors ---
     """
@@ -82,7 +82,7 @@ class Note:
         """
         if not name:
             raise ValueError("note name is empty")
-        
+
         # Split into pitch class part and octive by scanning name
         # start from the back to get octive first, should be int + maybe a -
         i = len(name) - 1
@@ -97,7 +97,7 @@ class Note:
             octave = int(oct_part)
         except ValueError:
             raise ValueError(f"not an octave: {oct_part} in {name}")
-        
+
         # now that we have a pitch class and octave lets do some math to find the midi
         pc = _NAME_TO_PC[pc_part]
         midi = (octave + 1) * 12 + pc
@@ -110,20 +110,20 @@ class Note:
 
     Sharp spellings are used by default if use flat = true then flat
     """
-    
+
     def name(self, use_flats: bool = False) -> str:
         names = _FLAT_NAMES if use_flats else _SHARP_NAMES
         return f"{names[self.pitch_class]}{self.octave}"
-    
+
     # --- operations ---
     """
     Return a new Note shifted by semitones
-    positive shifts up and negative shifts down 
+    positive shifts up and negative shifts down
     rasises ValurError if the return would be outside the midi range
     """
     def transpose(self, semitones: int) -> Note:
         return Note(self._midi + semitones)
-    
+
     # --- magic methods ---
     def __eq__(self, other: object) -> bool:
         """
@@ -133,7 +133,7 @@ class Note:
         if not isinstance(other, Note):
             return NotImplemented
         return self._midi == other._midi
-    
+
     def __hash__(self) -> int:
         """
         Called when pythin needs to hash the Note (for sets, dict keys)
@@ -141,14 +141,14 @@ class Note:
         comparison
         """
         return hash(self._midi)
-    
+
     def __repr__(self) -> str:
         """
         called when pythond needs str representation
         shown in REPL in error message and debuggers
         """
         return f"Note({self._midi})"
-    
+
     def __add__(self, other: object) -> Note:
         """Note + Interval → Note (transpose up by the interval)."""
         from fretvision.theory.interval import Interval
@@ -166,12 +166,11 @@ class Note:
         if isinstance(other, Note):
             return Interval(self._midi - other._midi)
         return NotImplemented
-    
+
     def __radd__(self, other: object) -> Note:
         """Interval + Note → Note."""
         from fretvision.theory.interval import Interval
         if isinstance(other, Interval):
             return Note(self._midi + other.semitones)
         return NotImplemented
-    
-    
+

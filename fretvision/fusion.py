@@ -11,7 +11,7 @@ def fret_position(point, nut, fret_12):
     vx, vy = fret_12[0] - nut[0], fret_12[1] - nut[1]
     px, py = point[0] - nut[0], point[1] - nut[1]
     t = (px * vx + py * vy) / (vx * vx + vy * vy) # 0 at nut, 1 at fret 12
-    
+
     if t >= 2:                      # at or past the bridge: not on the fretboard
         return float("inf")
     return -12 * math.log2(1 - t / 2)

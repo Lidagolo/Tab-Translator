@@ -31,16 +31,16 @@ class Tuning:
     def notes(self) -> tuple:
         """the tuple of open-string notes, low to high"""
         return self._notes
-    
+
     @property
-    def num_string(self) -> int: 
+    def num_string(self) -> int:
         """ number of strings"""
         return len(self._notes)
-    
+
     @property
     def name(self) -> str | None:
         return self._name
-    
+
 STANDARD_GUITAR = Tuning([
     Note.from_name("E2"),
     Note.from_name("A2"),

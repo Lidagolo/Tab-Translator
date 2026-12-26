@@ -104,4 +104,3 @@ def test_chord_column_is_as_wide_as_its_widest_fret():
         "A|----|",
         "E|----|",
     ]
-    

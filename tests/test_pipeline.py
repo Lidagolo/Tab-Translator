@@ -24,13 +24,13 @@ def test_mixed_01_gives_the_known_tab():
     results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
     got = [(r["label"], r["positions"]) for r in results]
     assert got == EXPECTED
-    
+
 
 
 def test_right_handed_setting_finds_the_hand_almost_always():
     results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
     guesses = [r["label"] for r in results if r["hand"] is None]
-    assert len(guesses) <= 1 
+    assert len(guesses) <= 1
 
 
 def test_wrong_hand_setting_warns_about_guesses():
@@ -95,4 +95,4 @@ def test_same_chord_much_later_is_played_again():
 
 def test_open_string_without_a_hand_is_not_a_guess():
     results = video_to_tab(VIDEO, AUDIO, NUT, FRET_12)
-    assert not any(r["guess"] for r in results) 
+    assert not any(r["guess"] for r in results)

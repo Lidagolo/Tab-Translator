@@ -23,4 +23,3 @@ def test_mirrored_photo_looks_like_a_left_handed_player():
     image = cv2.flip(cv2.imread(PHOTO), 1)   # mirror left-right
     assert find_fingertips(image, whole(image), "Right") is not None
     assert find_fingertips(image, whole(image)) is None
-    
