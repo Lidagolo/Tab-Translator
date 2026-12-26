@@ -231,9 +231,16 @@
       $("upload-btn").disabled = true;
       const form = new FormData();
       form.append("video", file);
-      const res = await fetch("/upload", { method: "POST", body: form });
-      $("upload-btn").disabled = false;
-      if (!res.ok) { status("Upload failed: " + await res.text()); return; }
+      let res;
+      try {
+        res = await fetch("/upload", { method: "POST", body: form });
+      } catch {          // no answer at all: the server is stopped or the connection dropped
+        status("Couldn't reach the server. Make sure it's still running, then try uploading again.");
+        return;
+      } finally {        // runs whether it worked or not, so the button can't get stuck
+        $("upload-btn").disabled = false;
+      }
+      if (!res.ok) { status(await errorText(res)); return; }
 
       const data = await res.json();
       job = data.job;
@@ -285,15 +292,22 @@
     $("tab-btn").onclick = async () => {
       $("tab-btn").disabled = true;
       $("tab-btn").textContent = "Making tab…";
-      const res = await fetch("/tab", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job, nut: clicks[0], fret_12: clicks[1],
-              left_handed: $("handed").value === "left" }),
-      });
-      $("tab-btn").disabled = false;
-      $("tab-btn").textContent = "Make tab";
-      if (!res.ok) { $("click-help").textContent = "Couldn't make the tab: " + await res.text(); return; }
+            let res;
+      try {
+        res = await fetch("/tab", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job, nut: clicks[0], fret_12: clicks[1],
+                                left_handed: $("handed").value === "left" }),
+        });
+      } catch { // no answer: the server is stopped / connection dropped
+        $("click-help").textContent = "Couldn't reach the server. Make sure it's still running, then press Make tab again.";
+        return;
+      } finally { // runs whether it worked or not, button doesnt get stuck
+        $("tab-btn").disabled = false;
+        $("tab-btn").textContent = "Make tab";
+      }
+      if (!res.ok) { $("click-help").textContent = "Couldn't make the tab: " + await errorText(res); return; }
 
       const data = await res.json();
       const warnings = data.warnings || [];
