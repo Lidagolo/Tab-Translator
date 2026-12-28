@@ -1,6 +1,24 @@
 # Tab Translator
  
 Tab Translator turns a video of you playing guitar into a tab (tablature: notation that shows which string and fret to play), using both the audio and the video. Instead of writing a tab out note by note, you just play it once and record it. It's made to speed up the process of writing tabs, whether for your own song or a new tab for an existing one.
+
+<details>
+<summary>New to guitar? The few words you need</summary>
+
+- **String / fret:** 6 strings, numbered 1 (thinnest) to 6 (thickest). Pressing behind fret 5 raises a string's note by 5 half-steps. Fret 0 means "open" (not pressed).
+- **Nut / 12th fret:** the top of the neck, and the halfway point. The app uses them as a ruler.
+- **Tab:** one line per string, numbers are frets, a column of numbers is a chord:
+
+```
+e|--------0-|
+B|--------0-|
+G|--------1-|
+D|-2------2-|
+A|----12--2-|
+E|--------0-|
+```
+
+</details>
  
 ## How it works
  
