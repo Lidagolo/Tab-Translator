@@ -95,8 +95,8 @@
     .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 
     #tab { font-family: var(--mono); font-size: 1.15rem; line-height: 1.55; color: #5d6a85; margin: 20px 0 0;
-           background: var(--raised); border: 1px solid var(--line); border-radius: 8px;
-           padding: 24px 26px; overflow-x: auto; }
+          background: var(--raised); border: 1px solid var(--line); border-radius: 8px;
+          padding: 24px 26px; overflow-x: auto; }
     #tab .fret { color: var(--blue-light); font-weight: 600; }
 
     .moments { list-style: none; padding: 0; margin: 32px 0 0;
@@ -215,6 +215,16 @@
       $("status").textContent = text;
       $("spinner").classList.toggle("hidden", !busy);
     };
+
+    // the server's error message, e.g. "This video has no sound..."
+    async function errorText(res) {
+      try {
+        const data = await res.json();
+        return data.detail || `Something went wrong (error ${res.status}).`;
+      } catch {
+        return `Something went wrong (error ${res.status}).`;
+      }
+    }
 
     // show the chosen file's name
     $("video").onchange = () => {
