@@ -1,4 +1,6 @@
-"""Common guitar chord shapes, so a chord name can become a full tab column."""
+"""Common guitar chord shapes, so a chord name can become a full tab column
+Where on the neck was the chord most likely played? Pick shape closest to hand
+"""
 
 # Frets for strings 0 (low E) ... 5 (high e). None = string not played.
 OPEN = {
@@ -15,14 +17,16 @@ OPEN = {
 }
 
 # Barre shapes that slide up the neck. Frets are relative to the root's fret.
-E_SHAPE = {   # root on the low E string
+# root on E
+E_SHAPE = {
     "":   (0, 2, 2, 1, 0, 0),
     "m":  (0, 2, 2, 0, 0, 0),
     "5":  (0, 2, 2, None, None, None),
     "7":  (0, 2, 0, 1, 0, 0),
     "m7": (0, 2, 0, 0, 0, 0),
 }
-A_SHAPE = {   # root on the A string
+# root on the A string
+A_SHAPE = {
     "":   (None, 0, 2, 2, 2, 0),
     "m":  (None, 0, 2, 2, 1, 0),
     "5":  (None, 0, 2, 2, None, None),
@@ -31,17 +35,17 @@ A_SHAPE = {   # root on the A string
 }
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-LOW_E, A = 4, 9   # pitch class of each barre shape's root string
+LOW_E, A = 4, 9 # pitch class of each barre shape's root string
 
 
 def split_name(name):
-    """'C#m7' -> ('C#', 'm7')."""
+    """'C#m7' -> ('C#', 'm7')"""
     root = name[:2] if name[1:2] == "#" else name[:1]
     return root, name[len(root):]
 
 
 def voicings(name):
-    """Every shape we know for this chord: open first, then barre shapes."""
+    """Every shape we know for this chord: open first, then barre"""
     root, kind = split_name(name)
     if root not in NOTE_NAMES:
         return []
@@ -56,7 +60,7 @@ def voicings(name):
 
 
 def position(shape):
-    """Average fret of the fretted (non-open) strings: roughly where the hand is."""
+    """Average fret of the fretted (non-open) strings: roughly where the hand is"""
     fretted = [f for f in shape if f]
     return sum(fretted) / len(fretted) if fretted else 0
 

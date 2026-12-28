@@ -14,12 +14,16 @@ from scripts.audio_chord_names import time_per_class, lowest_note, best_chord, K
 from scripts.video_hands import find_fingertips, click_two_points, neck_box
 from scripts.video_tracking import pick_features, upright, MIN_POINTS
 
+
+# For debugging with main() only (the app doesn't use these)
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 AUDIO_PATH = f"assets/test_video/{NAME}.wav"
 
+
 HAND_BOXES = [(-0.1, 1.5), (-0.1, 0.8), (0.6, 1.5)] # whole neck, lower half, upper half
 SETTLE_SECONDS = 0.2 # allow for time fingers to land
+
 # chord things
 CHORD_MARGIN = 0.2 # margin of inclusion
 BASS_LEAD = 0.4 # root note part of chord (even played before)
@@ -28,7 +32,7 @@ RING_GAP = 0.2 # allow time for notes in chord to ring
 FADE_GAP = 0.8 # time for chord strech to fade
 
 def open_video(video_path):
-    """Open the video without auto-rotation; return it plus its rotation."""
+    """Open the video without auto-rotation. Return it plus its rotation"""
     cap = cv2.VideoCapture(video_path)
     cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0)
     rotation = cap.get(cv2.CAP_PROP_ORIENTATION_META)
@@ -36,7 +40,7 @@ def open_video(video_path):
 
 
 def first_frame(video_path):
-    """The first frame, upright. The user clicks the nut and fret 12 on this."""
+    """The first frame, upright. The user clicks the nut and fret 12 on this"""
     cap, rotation = open_video(video_path)
     ok, frame = cap.read()
     cap.release()
@@ -46,7 +50,8 @@ def first_frame(video_path):
 
 
 def find_hand(frame, nut, fret_12, fretting_hand="Left"):
-    """Which fret the fretting hand is at (or None), plus the box and fingertips used."""
+    """Which fret the fretting hand is at (or None), plus the box and fingertips used
+    calls video_hands.py and fusion.py"""
     for t0, t1 in HAND_BOXES:
         box = neck_box(frame.shape, nut, fret_12, t0, t1)
         tips = find_fingertips(frame, box, fretting_hand)
@@ -58,19 +63,21 @@ def find_hand(frame, nut, fret_12, fretting_hand="Left"):
 
 
 def save_debug(frame, box, current, tips, path):
-    """Picture of what the tracker saw for one note."""
+    """Save a picture of what the tracker saw for one note.
+    Only made when main() runs for debugging purposes"""
     debug = frame.copy()
-    cv2.rectangle(debug, box[:2], box[2:], (255, 0, 0), 3)            # blue: hand search box
+    cv2.rectangle(debug, box[:2], box[2:], (255, 0, 0), 3)
     for x, y in current.reshape(-1, 2):
-        cv2.circle(debug, (int(x), int(y)), 14, (0, 255, 0), -1)      # green: tracked nut + fret 12
+        cv2.circle(debug, (int(x), int(y)), 14, (0, 255, 0), -1)
     if tips is not None:
         for x, y in tips.values():
-            cv2.circle(debug, (int(x), int(y)), 10, (0, 0, 255), -1)  # red: fingertips
+            cv2.circle(debug, (int(x), int(y)), 10, (0, 0, 255), -1)
     cv2.imwrite(path, debug)
 
 
 def strongest_note(events, name, start, end):
-    """The octave of this letter that rang longest in the stretch (used to place it)."""
+    """Used for chord, which note rang longest during a stretch.
+    Used to place the chord's notes one by one when it has no known shape"""
     candidates = [e for e in events
                   if e["start"] <= end and e["end"] > start
                   and e["duration"] >= MIN_DURATION and pitch_name(e["note"]) == name]
@@ -79,9 +86,10 @@ def strongest_note(events, name, start, end):
 
 
 def find_chords(audio_path, grid=None):
-    """Chord moments: [{"start", "end", "name", "play"}].
-    "name" is e.g. "Am", or None if the notes aren't a known chord.
-    "play" is the notes to place one by one if there's no chord shape."""
+    """Find every chord in the recording (2+ notes are playing)
+    returns list of {"start", "end", "name", "play"}
+    name = the chord (none if not a known chord)
+    play = notes heard, used to play if not a known shape"""
     events = raw_events(audio_path, grid)
     chords = []
     for start, end, _ in multi_stretches(events):
@@ -95,24 +103,25 @@ def find_chords(audio_path, grid=None):
                       key=lambda n: n.midi)
         chord = {"start": start, "end": end, "name": name, "play": play}
         if chords and is_fading(chord, chords[-1]):
-            chords[-1]["end"] = end      # same chord still ringing: make it longer, don't add it again
+            chords[-1]["end"] = end # same chord still ringing -> make it longer
         else:
             chords.append(chord)
     return chords
 
 
 def classes(chord):
-    """The letter names in a chord, without octaves: {"E", "G", "B"}."""
+    """The letter names of notes in a chord, little helper func"""
     return {pitch_name(n) for n in chord["play"]}
 
 
 def is_fading(chord, before):
-    """True if this stretch is just the chord before it fading out (only its notes, right after it)."""
+    """True if this stretch is just the chord as before still ringing (fading out)"""
     return chord["start"] - before["end"] <= FADE_GAP and classes(chord) <= classes(before)
 
 
 def place_notes(notes, fretboard, hand, previous):
-    """Fallback: put each note near the hand, each on a different string."""
+    """Backup for chords with no known shape: place each note near the hand,
+    each on a different string (so they can all be played together)"""
     used, placed = set(), []
     for note in notes:
         options = [p for p in fretboard.positions_for(note) if p[0] not in used]
@@ -124,22 +133,24 @@ def place_notes(notes, fretboard, hand, previous):
 
 
 def part_of_chord(e, chord):
-    """True if this single note is really part of the chord's strum, not its own note."""
+    """True if this single note is really part of the chord's strum, not its own note"""
     if chord["start"] - CHORD_MARGIN <= e["start"] <= chord["end"]:
         return True
     in_chord = pitch_name(e["note"]) in classes(chord)
-    # the first string of a strum is often heard as a short separate note a moment early
+    
+    # the first string of a strum is sometimes heard as a short separate note before
     early = chord["start"] - BASS_LEAD <= e["start"] < chord["start"]
+    
     # a string can also be heard again just after the chord, as it rings on
     ringing = chord["end"] < e["start"] <= chord["end"] + RING_GAP
     return in_chord and ((early and e["duration"] <= QUICK_HIT) or ringing)
 
 
 def listen(audio_path):
-    """The audio half on its own: everything played, in time order.
-    Each item: {"kind": "note", "start", "note"} or {"kind": "chord", "start", "end", "name", "play"}."""
+    """The audio half on its own: everything played, in time order. This is where all the audio comes into play.
+    Each item: {"kind": "note", "start", "note"} or {"kind": "chord", "start", "end", "name", "play"}"""
     # chords first, then single notes that aren't part of a chord
-    grid = listen_grid(audio_path)   # run basic-pitch's model once; both halves read this grid
+    grid = listen_grid(audio_path)
     chords = find_chords(audio_path, grid)
     singles = [e for e in transcribe(audio_path, grid)
                if not any(part_of_chord(e, c) for c in chords)]
@@ -150,7 +161,7 @@ def listen(audio_path):
 
 
 def label_of(item):
-    """What to call an item: 'E3' for a note, 'Am' for a chord, 'A + C#' for notes that aren't a known chord."""
+    """What to call an item: 'E3' for a note, 'Am' for a chord, 'A + C#' for notes that aren't a known chord"""
     if item["kind"] == "note":
         return item["note"].name()
     return item["name"] or " + ".join(pitch_name(n) for n in item["play"])
@@ -191,12 +202,12 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
     clicks = np.array([[nut], [fret_12]], dtype=np.float32)
 
     prev_gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    current = clicks                  # tracked nut + fret 12 for the current frame
-    tracking = True                   # False once the guitar is lost: keep the last position
+    current = clicks    # tracked nut + fret 12 for the current frame
+    tracking = True # False once the guitar is lost: keep the last position
     try:
         features = pick_features(prev_gray, nut, fret_12, "both")
         original = features.copy()
-    except ValueError:                # no trackable points at all near the clicks
+    except ValueError:  # no trackable points at all near the clicks
         tracking = False
         warn("no-points", "Couldn't find the guitar near your clicks, so it wasn't followed. "
                           "Check that you clicked the nut and the 12th fret.")
@@ -205,7 +216,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
     previous = None
 
     def place(frame, frame_items):
-        """Find the hand in this frame and choose string + fret for everything played here."""
+        """Find the hand in this frame and choose string + fret for everything played here"""
         nonlocal previous
         tracked_nut, tracked_12 = current.reshape(-1, 2)
         hand, box, tips = find_hand(frame, tracked_nut, tracked_12, fretting_hand)
@@ -222,7 +233,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
             open_string = item["kind"] == "note" and positions and positions[0][1] == 0
             results.append({"time": item["start"], "kind": item["kind"], "label": label_of(item),
                             "hand": hand, "positions": positions,
-                            "guess": hand is None and not open_string})   # an open string needs no hand
+                            "guess": hand is None and not open_string}) # an open string needs no hand
 
         if debug_name:
             save_debug(frame, box, current, tips,
@@ -256,10 +267,11 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
                          f"left the frame or was covered). Notes after that may be on the wrong fret.")
             continue
 
+       # update nut and 12th fret position
         motion, _ = cv2.estimateAffinePartial2D(original, features, method=cv2.RANSAC,
                                                 ransacReprojThreshold=3.0)
         if motion is not None:
-            scale = np.hypot(motion[0, 0], motion[1, 0])   # how much bigger/smaller vs the first frame
+            scale = np.hypot(motion[0, 0], motion[1, 0])    # how much bigger/smaller against the first frame
             if 0.75 < scale < 1.3:
                 current = cv2.transform(clicks, motion)
         prev_gray = gray
@@ -274,6 +286,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
                            f"Notes after that may be less accurate.")
 
     # notes heard after the last video frame: use the last frame instead of dropping them
+    # this can occur with settle time and frame rate rounding
     for late in sorted(k for k in items_at_frame if k > frame_no):
         place(frame, items_at_frame[late])
 
@@ -288,7 +301,7 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
 
 
 def tab_columns(results):
-    """What render_tab needs: a (string, fret) for a note, a list of them for a chord."""
+    """What render_tab needs: a (string, fret) for a note, a list of them for a chord"""
     return [r["positions"][0] if r["kind"] == "note" else r["positions"]
             for r in results if r["positions"]]
 

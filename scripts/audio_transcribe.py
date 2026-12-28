@@ -1,12 +1,9 @@
 """
-Turn a recording into notes using basic-pitch.
+Turn a recording into notes using basic-pitch
 
 Runs basic-pitch to detect note events, filters out likely ghost detections
-(too quiet or too short), and converts each surviving event into a Note
-object (from fretvision/theory).
-
-Run from the project root:
-    python scripts/audio_transcribe.py
+(too quiet or too short or ghost harmonics), and then converts each surviving event 
+into a Note object
 """
 
 from functools import lru_cache
@@ -18,37 +15,39 @@ from basic_pitch.note_creation import model_output_to_notes
 
 from fretvision.theory.note import Note
 
+# used for initial testing, only called by main()
 INPUT_PATH = "assets/test_audio/single_note_01.wav"
 
-# Model path
-# basic-pitch ships several model formats. The ONNX one loads reliably
-# across TF versions; the TF SavedModel one hits version-mismatch bugs.
+# model path
+# basic-pitch comes with several model formats
+# ONNX loads reliably without TensorFlow
 BASIC_PITCH_DIR = Path(basic_pitch.__file__).parent
 ONNX_MODEL_PATH = BASIC_PITCH_DIR / "saved_models" / "icassp_2022" / "nmp.onnx"
 
-# basic-pitch's own default settings, used for single notes
+# basic-pitch's default settings, used for single notes
+# pass them directly instead of using predict() bc it is faster
 NORMAL_ONSET_THRESHOLD = 0.5
 NORMAL_FRAME_THRESHOLD = 0.3
-MIN_NOTE_FRAMES = 11   # basic-pitch's default shortest note: 11 grid columns (about 0.13 s)
+MIN_NOTE_FRAMES = 11
 
-# more sensitive settings, used for chords: these found every note of E and Em with the
-# right third, where the normal ones missed some
+# more sensitive settings, used for chords 
+# (quiet strings can get missed with normal ones)
 CHORD_ONSET_THRESHOLD = 0.3
 CHORD_FRAME_THRESHOLD = 0.2
 
 @lru_cache(maxsize=1)
 def _model():
-    """Load basic-pitch's model once and reuse it."""
+    """Load basic-pitch's model ONCE and reuse it"""
     return Model(str(ONNX_MODEL_PATH))
 
 
 def listen_grid(audio_path):
-    """The slow part: run basic-pitch's model once and return its note grid."""
+    """Run basic-pitch's model once and return its note grid"""
     return run_inference(audio_path, _model())
 
 
 def grid_to_events(grid, onset_threshold, frame_threshold):
-    """The fast part: cut the grid into note events using these thresholds.
+    """Cut the grid into note events using these thresholds.
     Returns basic-pitch's events: (start, end, midi, velocity, pitch_bends)."""
     _, events = model_output_to_notes(
         grid,
@@ -63,41 +62,32 @@ def grid_to_events(grid, onset_threshold, frame_threshold):
     )
     return events
 
-# --- Filtering thresholds ---
-# Tune these based on your recordings. Right now they're gentle:
-#   - Drop anything with velocity below MIN_VELOCITY (likely ghost / noise)
-#   - Drop anything shorter than MIN_DURATION_SEC (likely spurious spike)
+
+
+# Filtering thresholds
+
+# quieter = noise, shorter = blip
 MIN_VELOCITY = 0.40
 MIN_DURATION_SEC = 0.12
 
-# Semitone intervals we treat as harmonic overtones of a fundamental (2nd-8th harmonics).
-# Chords are handled in audio_chord_stretches and audio_chord_names, so this only protects single notes.
+# Semitone intervals we treat as harmonic overtones (only applies to single notes)
 HARMONIC_INTERVALS = [12, 19, 24, 28, 31, 34, 36]
 
-# A candidate is only filtered as a ghost if its velocity is at most
-# this fraction of the fundamental's velocity. 0.85 means "the ghost must
-# be at least 15% quieter." Prevents filtering real notes that happen to
-# be an octave up.
+# higher note is ghost if 15% quieter (up to 2 octaves)
 GHOST_VELOCITY_RATIO = 0.85
 
-# Two or more octaves up (+24 and higher), harmonics can be as loud as the note
-# itself, and a real note that high over a ringing note is rare.
-# So there, only keep the candidate if it's clearly louder.
+# Harmonics can be as loud as real note, ghost unless clearly louder (2+ octaves)
 FAR_HARMONIC = 24
 FAR_GHOST_RATIO = 1.1
 
 def _overlaps(a: dict, b: dict) -> bool:
-    """Return True if events a and b overlap in time."""
+    """Return True if events a and b overlap in time"""
     return a["start"] < b["end"] and b["start"] < a["end"]
 
 
 def _is_harmonic_ghost(candidate: dict, fundamental: dict) -> bool:
-    """Return True if `candidate` looks like a harmonic overtone of `fundamental`.
-
-    Conditions:
-      - They overlap in time (a ghost sounds while its fundamental sounds).
-      - Candidate is at a harmonic interval above the fundamental.
-      - Candidate is meaningfully quieter than the fundamental.
+    """Return True if candidate looks like a harmonic overtone:
+    overlap in time, harmonic interval above, quieter than intended note
     """
     if not _overlaps(candidate, fundamental):
         return False
@@ -114,7 +104,7 @@ def _is_harmonic_ghost(candidate: dict, fundamental: dict) -> bool:
 
 
 def _remove_harmonic_ghosts(events: list[dict]) -> list[dict]:
-    """Drop events that look like harmonic overtones of other events."""
+    """Drop events that look like harmonic overtones of other events"""
     kept = []
     for candidate in events:
         is_ghost = any(
@@ -127,11 +117,11 @@ def _remove_harmonic_ghosts(events: list[dict]) -> list[dict]:
     return kept
 
 def transcribe(audio_path: str, grid=None) -> list[dict]:
-    """Run basic-pitch, filter results, return a list of Note events.
-    Pass `grid` (from listen_grid) to reuse a model run instead of running it again.
+    """Run basic-pitch, drops fake notes, returns the real
+    ones in player order. Pass 'grid' to reuse a model run.
 
     Each event is a dict with: note (Note), start (float), end (float),
-    duration (float), velocity (float).
+    duration (float), velocity (float)
     """
     print(f"Transcribing {audio_path}...")
     if grid is None:
@@ -145,6 +135,7 @@ def transcribe(audio_path: str, grid=None) -> list[dict]:
         start, end, midi, velocity, _pitch_bends = event
         duration = end - start
 
+        # drop short / quiet notes
         if velocity < MIN_VELOCITY:
             dropped.append((midi, start, "quiet"))
             continue
@@ -160,10 +151,10 @@ def transcribe(audio_path: str, grid=None) -> list[dict]:
             "velocity": velocity,
         })
 
-    # Sort by start time so we can read them in playing order.
+    # Sort by start time so they are read in playing order
     kept.sort(key=lambda e: e["start"])
 
-    # Remove harmonic overtone ghosts (e.g. an octave-up ghost of a real note)
+    # Remove harmonic overtone ghosts
     before = len(kept)
     kept = _remove_harmonic_ghosts(kept)
     ghosts_removed = before - len(kept)

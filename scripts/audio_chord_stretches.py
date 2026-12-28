@@ -1,13 +1,19 @@
+"""
+Find when several relevant notes are ringing at the same time, 
+and mark those moments as possible chords
+"""
+
 import sys
 
 from fretvision.theory.note import Note
 from scripts.audio_transcribe import listen_grid, grid_to_events, CHORD_ONSET_THRESHOLD, CHORD_FRAME_THRESHOLD
 
+# used for initial testing, only called by main()
 AUDIO_PATH = sys.argv[1] if len(sys.argv) > 1 else "assets/test_audio/chord_E.wav"
 
 def raw_events(path, grid=None):
-    """All notes basic-pitch hears (chord-path thresholds), sorted by start time.
-    Pass `grid` (from listen_grid) to reuse a model run instead of running it again."""
+    """All notes basic-pitch hears, put through the lighter chord thresholds, then sorted by start time
+    Pass `grid` to reuse a model run instead of running it again"""
     if grid is None:
         grid = listen_grid(path)
     events = grid_to_events(grid, CHORD_ONSET_THRESHOLD, CHORD_FRAME_THRESHOLD)
@@ -17,15 +23,15 @@ def raw_events(path, grid=None):
     return sorted(notes, key=lambda e: e["start"])
 
 
-MIN_DURATION = 0.15   # notes shorter than this are ignored (guess: junk is short)
-HARMONICS = {12, 19, 24, 28, 31, 34, 36}   # 2nd-8th harmonics, in semitones above the note played
-STEP = 0.1            # look at what's sounding every 0.1 s
-REL_FLOOR = 0.4   # ignore notes quieter than 40% of the loudest note ringing at that moment
-MIN_MULTI = 0.3   # 2+ classes for at least this long = several notes played together
-MAX_GAP = 0.2   # a dip this short doesn't split a stretch in two
+MIN_DURATION = 0.15
+HARMONICS = {12, 19, 24, 28, 31, 34, 36}
+STEP = 0.1  # look at what's sounding every 0.1 s
+REL_FLOOR = 0.4 # ignore notes 40% quieter than loudest
+MIN_MULTI = 0.3 # shortest stretch to be considered
+MAX_GAP = 0.2   # a note potenitally dips doesnt split it
 
 def sounding(events, t, min_duration=MIN_DURATION):
-    """Pitch-class names ringing at time t, ignoring short, faint, and harmonic notes."""
+    """Pitch-class names ringing at time t, ignoring short, faint, and harmonic notes"""
     ringing = [e for e in events
             if e["start"] <= t < e["end"] and e["duration"] >= min_duration]
     if not ringing:
@@ -43,7 +49,7 @@ def sounding(events, t, min_duration=MIN_DURATION):
 
 
 def multi_stretches(events):
-    """Find stretches where 2+ pitch classes ring together for at least MIN_MULTI s."""
+    """Find stretches where 2+ pitch classes ring together for at least MIN_MULTI seconds"""
     if not events:
         return []
     last_end = max(e["end"] for e in events)

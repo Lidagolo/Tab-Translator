@@ -5,7 +5,7 @@ Standard guitar: [E2, A2, D3, G3, B3, E4]
 Standard bass: [E1, A1, D2, G2]
 5-string bass: [B0, E1, A1, D2, G2]
 
-*not standard tuing may be added later
+* not standard tuning may be added later *
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from fretvision.theory.note import Note
 class Tuning:
     """
     An ordered list of the open-string notes, low to high
-    THIS IS Immutable
+    THIS IS IMMUTABLE 
     """
 
     def __init__(self, notes: list[Note], name: str | None = None):
@@ -25,7 +25,7 @@ class Tuning:
         self._notes = tuple(notes)
         self._name = name
 
-    # --- Properties ---
+    # Properties
 
     @property
     def notes(self) -> tuple:

@@ -1,13 +1,24 @@
+"""
+Tools for following the guitar through a video: turn phone videos upright, and pick
+points on the headstock and body that are easy to track frame to frame.
+
+Uses OpenCV: rotate() to turn frames upright, and goodFeaturesToTrack() to pick corner-like
+points (tuning pegs, pickups, screws) inside a band along the guitar.
+pipeline.py does the actual tracking (OpenCV optical flow)
+"""
+
 import sys
 import cv2
 import numpy as np
 
 from scripts.video_hands import click_two_points
 
+# For debugging with main() only (the app doesn't use these)
 NAME = sys.argv[1] if len(sys.argv) > 1 else "melody_01"
-MODE = sys.argv[2] if len(sys.argv) > 2 else "both"      # "headstock" or "both"
+MODE = sys.argv[2] if len(sys.argv) > 2 else "both" # "headstock" or "both"
 VIDEO_PATH = f"assets/test_video/{NAME}_clean.mov"
 OUT_PATH = f"outputs/track_guitar_{NAME}_{MODE}.mp4"
+
 
 def upright(frame, rotation):
     """Turn a frame the right way up, using the rotation the phone saved in the video file."""
@@ -19,13 +30,14 @@ def upright(frame, rotation):
         return cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
     return frame
 
-MIN_POINTS = 8   # below this, don't trust the motion estimate
+
+# min_points tracked: below this, don't trust the motion estimate
+MIN_POINTS = 8
 
 
 def region_mask(shape, nut, fret_12, t_start, t_end, half_width):
-    """White band along the neck between two positions.
-
-    Positions are in units of the nut->fret-12 length:
+    """A black picture with a white band along the neck: where to look for points.
+    Positions are measured along the neck, in nut-to-fret-12 lengths:
     0 = nut, 1 = fret 12, 2 = bridge, negative = headstock side.
     half_width is also a fraction of that length.
     """
@@ -41,7 +53,7 @@ def region_mask(shape, nut, fret_12, t_start, t_end, half_width):
 
 
 def pick_features(gray, nut, fret_12, mode="both"):
-    """Pick trackable points, with a separate quota per region so no region crowds out another."""
+    """Choose points along the guitar (headstock and body) that are easy to track"""
     regions = [("headstock", -0.6, -0.05, 0.25, 150)]
     if mode == "both":
         regions.append(("body", 1.4, 1.8, 0.12, 150))      # narrow: stay on the guitar
