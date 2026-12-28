@@ -32,7 +32,7 @@
     .stars { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
     .stars svg { position: absolute; }
 
-    /* ---------- hero: the title and upload buttons ---------- */
+    /* hero: the title and upload buttons */
     .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; overflow: hidden;
             border-bottom: 1px solid var(--line); }
     .hero-inner { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 96px 32px 64px;
@@ -72,7 +72,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
 
-    /* ---------- the working sections ---------- */
+    /* the working sections */
     main { max-width: 1000px; margin: 0 auto; padding: 72px 32px 120px; }
     .panel { position: relative; margin: 0 0 80px; }
     .panel .stars { inset: -40px -140px; }
@@ -136,7 +136,7 @@
     <div class="hero-inner">
       <div class="hero-main">
         <h1>Tab Translator<br><span class="subtitle">Video to Tabs</span></h1>
-        <p class="lede">Record a video of yourself playing a little tune, mark the nut and 12th fret, and get back the translation! Play both chords and notes as you wish. </p>
+        <p class="lede">Record a video of yourself playing a tune, mark the nut and 12th fret, and get back the translation! Play both chords and notes as you wish. </p>
 
         <div class="actions">
           <label class="pick">
@@ -207,7 +207,7 @@
 
   <script>
     let job = null;
-    let clicks = [];      // real video pixels: [[x, y], [x, y]]
+    let clicks = []; // real video pixels: [[x, y], [x, y]]
     let tabText = "";
 
     const $ = (id) => document.getElementById(id);
@@ -222,7 +222,7 @@
       $("file-name").textContent = file ? file.name : "";
     };
 
-    // ---- Step 1: upload the video ----
+    // Step 1: upload the video
     $("upload-btn").onclick = async () => {
       const file = $("video").files[0];
       if (!file) { status("Choose a video first."); return; }
@@ -234,10 +234,10 @@
       let res;
       try {
         res = await fetch("/upload", { method: "POST", body: form });
-      } catch {          // no answer at all: the server is stopped or the connection dropped
+      } catch { // no answer at all: the server is stopped or the connection dropped
         status("Couldn't reach the server. Make sure it's still running, then try uploading again.");
         return;
-      } finally {        // runs whether it worked or not, so the button can't get stuck
+      } finally { // runs whether it worked or not, so the button can't get stuck
         $("upload-btn").disabled = false;
       }
       if (!res.ok) { status(await errorText(res)); return; }
@@ -254,12 +254,12 @@
       $("step-click").scrollIntoView({ behavior: "smooth" });
     };
 
-    // ---- Step 2: clicks ----
+    // Step 2: clicks
     $("frame").onclick = (event) => {
       if (clicks.length === 2) return;
       const img = $("frame");
       const rect = img.getBoundingClientRect();
-      const shownX = event.clientX - rect.left;   // where you clicked on the (shrunk) image
+      const shownX = event.clientX - rect.left; // where you clicked on the image
       const shownY = event.clientY - rect.top;
 
       // the image is shown smaller than the real frame: scale back to real pixels
@@ -288,7 +288,7 @@
     }
     $("reset-btn").onclick = resetClicks;
 
-    // ---- Step 3: make the tab ----
+    // Step 3: make the tab
     $("tab-btn").onclick = async () => {
       $("tab-btn").disabled = true;
       $("tab-btn").textContent = "Making tab…";

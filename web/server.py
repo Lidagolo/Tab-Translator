@@ -16,16 +16,19 @@ from pydantic import BaseModel
 from fretvision.tab import render_tab, describe_position
 from scripts.pipeline import first_frame, video_to_tab, tab_columns
 
-ROOT = Path(__file__).resolve().parent.parent   # the guitar-bass folder
+# where uploads are saved
+ROOT = Path(__file__).resolve().parent.parent
 UPLOADS = ROOT / "outputs" / "uploads"
 UPLOADS.mkdir(parents=True, exist_ok=True)
 
-KEEP_UPLOADS_HOURS = 1   # delete old uploads after amount of time
+# delete old uploads after amount of time
+KEEP_UPLOADS_HOURS = 1
 app = FastAPI()
 
 
 def delete_old_uploads(max_age_hours=KEEP_UPLOADS_HOURS):
-    """Delete upload folders older than max_age_hours, so people's videos aren't kept forever."""
+    """Delete upload folders older than max_age_hours, so videos aren't kept forever
+    saves space and good for privacy"""
     cutoff = time.time() - max_age_hours * 3600
     for folder in UPLOADS.iterdir():
         if folder.is_dir() and folder.stat().st_mtime < cutoff:
@@ -33,15 +36,16 @@ def delete_old_uploads(max_age_hours=KEEP_UPLOADS_HOURS):
 
 
 def extract_audio(video_path, wav_path):
-    """Pull the audio out of the video as a .wav (with no metadata, so no GPS)."""
+    """Pull the audio out of the video as a .wav"""
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path),
                     "-vn", "-map_metadata", "-1", str(wav_path)], check=True)
 
-QUIET_PEAK_DB = -28   # good recordings peak around -18 to -23 dB; speed_01 (too quiet) peaked at -32
+# good recordings peak around -18 to -23 dB
+QUIET_PEAK_DB = -28
 
 
 def quiet_warning(wav_path):
-    """A warning message if the recording is too quiet to trust, otherwise None."""
+    """A warning message if the recording is too quiet to be accurate, otherwise None"""
     audio, _ = librosa.load(str(wav_path), sr=None, mono=True)
     peak = float(np.max(np.abs(audio))) if audio.size else 0.0
     peak_db = 20 * np.log10(peak) if peak > 0 else -120.0

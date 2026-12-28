@@ -5,9 +5,7 @@ from fretvision.theory.interval import Interval
 from fretvision.theory.note import Note
 
 
-# ----------------------------------------------------------------
 # Construction
-# ----------------------------------------------------------------
 
 class TestConstruction:
     """Interval(semitones) - direct construction."""
@@ -37,9 +35,7 @@ class TestConstruction:
             Interval("7")
 
 
-# ----------------------------------------------------------------
 # from_name parser
-# ----------------------------------------------------------------
 
 class TestFromName:
     """Interval.from_name('P5') - parse an interval-name string."""
@@ -89,9 +85,7 @@ class TestFromName:
             Interval.from_name("p5")
 
 
-# ----------------------------------------------------------------
 # name() renderer
-# ----------------------------------------------------------------
 
 class TestName:
     """interval.name() - render an Interval as a string."""
@@ -128,9 +122,7 @@ class TestName:
         assert Interval(-15).name() == "-15 semitones"
 
 
-# ----------------------------------------------------------------
 # Roundtrip: from_name and name are inverses
-# ----------------------------------------------------------------
 
 class TestRoundtrip:
     """Every named interval roundtrips through name() and from_name()."""
@@ -146,9 +138,7 @@ class TestRoundtrip:
             assert Interval.from_name(i.name(short=True)).semitones == s, f"failed at {s}"
 
 
-# ----------------------------------------------------------------
 # Named constants
-# ----------------------------------------------------------------
 
 class TestConstants:
     """The Interval.PERFECT_FIFTH etc. constants."""
@@ -192,9 +182,7 @@ class TestConstants:
             assert interval.semitones == i
 
 
-# ----------------------------------------------------------------
 # Arithmetic on intervals
-# ----------------------------------------------------------------
 
 class TestIntervalArithmetic:
     """__add__, __sub__, __neg__ on Interval."""
@@ -219,9 +207,7 @@ class TestIntervalArithmetic:
             Interval(7) + "P5"
 
 
-# ----------------------------------------------------------------
 # Interop with Note
-# ----------------------------------------------------------------
 
 class TestInteropWithNote:
     """Note + Interval, Note - Interval, Note - Note, Interval + Note."""
@@ -265,9 +251,7 @@ class TestInteropWithNote:
             high + Interval(5)
 
 
-# ----------------------------------------------------------------
 # Equality, hashing, repr
-# ----------------------------------------------------------------
 
 class TestEquality:
     """__eq__ for Interval."""
