@@ -22,11 +22,11 @@ E|--------0-|
  
 ## How it works
  
-Audio: what you played. Tab Translator uses [basic-pitch](https://github.com/spotify/basic-pitch) (Spotify's note-detection model) to identify the notes that were played. Notes are then filtered to keep only the real notes that you played, dropping quiet noise and harmonics. Notes that ring together are grouped and named as chords (E, Am, F, ect.) so chords work too!
+Audio: Tab Translator uses [basic-pitch](https://github.com/spotify/basic-pitch) (Spotify's note-detection model) to identify the notes that were played. The output is then filtered to keep only the real notes that you played. Notes that are detected together are grouped and named as chords (E, Am, F, ect.) so chords work too!
  
-Video: where you played it. Almost every very note can be played in more than one place on the guitar. For example the A on the 5th string, open, is the same note as the 6th string, 5th fret. So the audio alone can't project where you played a note. That's where the video comes in. You click the nut (where the fretboard meets the headstock) and the 12th fret on the first frame. OpenCV point tracking (optical flow) then follows the guitar as it moves, and [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds where your fretting hand is relative to the frets. 
+Video: Almost every note can be played in more than one place on the guitar. For example the A on the 5th string, open, is the same note as the 6th string, 5th fret. So the audio alone can't predict where you played a note. That's where the video comes in. You click the nut (where the fretboard meets the headstock) and the 12th fret on the first frame. OpenCV point tracking (optical flow) then follows the guitar as it moves, and [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds where your fretting hand is relative to the frets. 
  
-Putting them together: For each note or chord, the app picks the most likely string and fret. Each note is then placed by identifying a spot the note/chord can be played closest to your hand. Then it writes it all out as a tab.
+Putting them together: First notes are found through the audio, then each note is placed by idenitying the closest spot the note can be played relative to your hand.Then it writes it all out as a tab.
  
 ## How to run it
 
@@ -86,6 +86,6 @@ fretvision/   music theory (notes, intervals, chords, fretboard) and drawing the
 scripts/      the audio and video steps, and pipeline.py, which runs them all
 web/          the website (server.py and index.html)
 eval/         the scoreboard: the known answers and the grader
-tests/        the tests
+tests/        the test suite
 assets/       test recordings, photos, and the hand-tracking model
 ```

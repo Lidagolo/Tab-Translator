@@ -1,8 +1,9 @@
 """
 Find the fretting hand with MediaPipe and return where its fingertips are in the whole frame.
 
-Also has click_two_points, a pop-up window for clicking the nut and 12th fret (used by the
-main() demos; the website has its own clicking used in pipeline.py)
+Also has click_two_points, a pop-up window for clicking the nut and 12th fret. Only the
+main() demos in pipeline.py and video_tracking.py use it (the website does its own clicking
+in index.html)
 """
 
 from functools import lru_cache
@@ -75,7 +76,8 @@ def find_fingertips(bgr, box, fretting_hand="Left"):
 
 
 def click_two_points(bgr):
-    """Show the image; return the two clicks as (nut, fret_12) in that order"""
+    """Show the image; return the two clicks as (nut, fret_12) in that order.
+    Not used by website only used for the main() demos"""
     img = bgr.copy()
     clicks = []
 

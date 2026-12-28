@@ -56,7 +56,7 @@ def pick_features(gray, nut, fret_12, mode="both"):
     """Choose points along the guitar (headstock and body) that are easy to track"""
     regions = [("headstock", -0.6, -0.05, 0.25, 150)]
     if mode == "both":
-        regions.append(("body", 1.4, 1.8, 0.12, 150))      # narrow: stay on the guitar
+        regions.append(("body", 1.4, 1.8, 0.12, 150))   # narrow: stay on the guitar
 
     found = []
     for name, t0, t1, half_width, quota in regions:

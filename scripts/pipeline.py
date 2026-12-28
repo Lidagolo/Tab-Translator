@@ -110,7 +110,7 @@ def find_chords(audio_path, grid=None):
 
 
 def classes(chord):
-    """The letter names of notes in a chord, little helper func"""
+    """The letter names of notes in a chord (little helper func)"""
     return {pitch_name(n) for n in chord["play"]}
 
 
@@ -171,7 +171,8 @@ def video_to_tab(video_path, audio_path, nut, fret_12, debug_name=None, warnings
                  left_handed=False):
     """Video + the two clicks (made on the first frame) -> one result per note or chord.
     Each result: {"time", "kind" ("note"/"chord"), "label", "hand", "positions"}.
-    Pass a list as `warnings` to get back problems worth telling the user about.
+    
+    Pass a list as warnings to get back problems worth telling the user about.
     left_handed=True looks for the player's right hand on the neck instead of the left."""
     fretboard = Fretboard(STANDARD_GUITAR)
     fretting_hand = "Right" if left_handed else "Left"
