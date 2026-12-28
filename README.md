@@ -1,6 +1,6 @@
 # Tab Translator
  
-Tab Translator turns a video of you playing guitar into a tab, using both the audio and the video. Instead of writing a tab out note by note, you just play it once and record it. It's made to speed up the process of writing tabs, whether for your own song or a new tab for an existing one.
+Tab Translator turns a video of you playing guitar into a tab (tablature: notation that shows which string and fret to play), using both the audio and the video. Instead of writing a tab out note by note, you just play it once and record it. It's made to speed up the process of writing tabs, whether for your own song or a new tab for an existing one.
  
 ## How it works
  
