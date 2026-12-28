@@ -4,9 +4,7 @@ import pytest
 from fretvision.theory.note import Note
 
 
-# ----------------------------------------------------------------
 # Construction
-# ----------------------------------------------------------------
 
 class TestConstruction:
     """Note(midi) - direct construction with a MIDI number."""
@@ -44,9 +42,8 @@ class TestConstruction:
         assert n.midi == 1
 
 
-# ----------------------------------------------------------------
+
 # from_name parser
-# ----------------------------------------------------------------
 
 class TestFromName:
     """Note.from_name('C4') - parse a note-name string into a Note."""
@@ -105,9 +102,7 @@ class TestFromName:
             Note.from_name("c4")
 
 
-# ----------------------------------------------------------------
 # Properties
-# ----------------------------------------------------------------
 
 class TestProperties:
     """midi, pitch_class, octave - read-only accessors."""
@@ -143,9 +138,7 @@ class TestProperties:
             n.midi = 99
 
 
-# ----------------------------------------------------------------
 # name() renderer
-# ----------------------------------------------------------------
 
 class TestName:
     """note.name() - render a Note as a string."""
@@ -174,9 +167,8 @@ class TestName:
             assert Note(midi).name() == Note(midi).name(use_flats=True)
 
 
-# ----------------------------------------------------------------
+
 # Roundtrip: from_name and name are inverses
-# ----------------------------------------------------------------
 
 class TestRoundtrip:
     """Property-based check: name() and from_name() undo each other."""
@@ -194,9 +186,7 @@ class TestRoundtrip:
             assert reparsed.midi == midi, f"failed at MIDI {midi} (flat)"
 
 
-# ----------------------------------------------------------------
 # transpose
-# ----------------------------------------------------------------
 
 class TestTranspose:
     """note.transpose(n) - shift by semitones."""
@@ -227,9 +217,7 @@ class TestTranspose:
             Note(5).transpose(-10)
 
 
-# ----------------------------------------------------------------
 # Equality, hashing, repr
-# ----------------------------------------------------------------
 
 class TestEquality:
     """__eq__ - equality by MIDI number."""

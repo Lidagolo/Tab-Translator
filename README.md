@@ -71,4 +71,3 @@ eval/         the scoreboard: the known answers and the grader
 tests/        the tests
 assets/       test recordings, photos, and the hand-tracking model
 ```
- 
