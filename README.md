@@ -10,15 +10,14 @@ Tab Translator turns a video of you playing guitar into a tab (tablature: notati
 and is typically denoted by two dots on the guitar. The app uses these points as a ruler.
 - Tab: one horizontal line per string, numbers are frets, a column of numbers is a chord:
 
-'''
+```
 e|--------0-|
 B|--------0-|
 G|--------1-|
 D|-2------2-|
 A|----12--2-|
 E|--------0-|
-'''
-
+```
 </details>
  
 ## How it works
