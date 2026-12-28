@@ -216,7 +216,7 @@
       $("spinner").classList.toggle("hidden", !busy);
     };
 
-    // the server's error message, e.g. "This video has no sound..."
+    // the server's error message
     async function errorText(res) {
       try {
         const data = await res.json();

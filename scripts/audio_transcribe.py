@@ -18,6 +18,7 @@ from fretvision.theory.note import Note
 # used for initial testing, only called by main()
 INPUT_PATH = "assets/test_audio/single_note_01.wav"
 
+
 # model path
 # basic-pitch comes with several model formats
 # ONNX loads reliably without TensorFlow
