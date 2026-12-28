@@ -95,32 +95,3 @@ def click_two_points(bgr):
     if len(clicks) != 2:
         raise SystemExit(f"Need exactly 2 clicks, got {len(clicks)}")
     return clicks[0], clicks[1]
-
-
-
-def main():
-    bgr = cv2.imread(IMAGE_PATH)
-    if bgr is None:
-        raise FileNotFoundError(IMAGE_PATH)
-
-    tips = find_fingertips(bgr)
-    if tips is None:
-        raise SystemExit("No fretting hand found")
-
-    nut, fret_12 = click_two_points(bgr)
-
-    frets = {name: fret_position(p, nut, fret_12) for name, p in tips.items()}
-    hand = hand_fret(frets)
-
-    candidates = Fretboard(STANDARD_GUITAR).positions_for(Note.from_name(NOTE))
-    choice = choose_position(candidates, hand)
-
-    print(f"\nHand at fret ~{hand:.2f}  (candidates: {candidates})")
-
-    print(f"\nYou played:  {NOTE}")
-    print(f"Where:       {describe_position(choice)}")
-    print()
-    print("\n".join(render_tab([choice])))
-
-if __name__ == "__main__":
-    main()
