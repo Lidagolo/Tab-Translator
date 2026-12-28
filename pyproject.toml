@@ -5,11 +5,7 @@ requires-python = ">=3.12,<3.13"   # 3.13 abandoned: dependency conflicts
 
 dependencies = [
     # Audio
-    # basic-pitch 0.4.0 itself is installed separately with:
-    #     pip install basic-pitch==0.4.0 --no-deps
-    # because its declared requirements demand tensorflow-macos<2.15.1,
-    # which has no Python 3.12 build. We use the ONNX backend, so TF isn't
-    # needed. These are the packages basic-pitch actually uses at runtime:
+
     "pretty-midi",
     "mir-eval",
     "resampy<0.4.3",
